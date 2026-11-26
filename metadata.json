@@ -1,0 +1,8 @@
+{
+  "name": "DojoFLOW Web",
+  "description": "Desktop-first martial arts dojo management web administration platform for Founder and Top Sensei roles, part of the CYBEUS FLOW APPS family.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

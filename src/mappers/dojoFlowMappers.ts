@@ -1,0 +1,786 @@
+import { resolveApiMediaUrl } from '../config/env';
+import {
+  AnnouncementDto,
+  ApiAdminRole,
+  AttendanceSessionDto,
+  BeltPromotionDto,
+  ClassScheduleDto,
+  Currency,
+  DashboardResponse,
+  DojoDto,
+  FirestoreTimestampJson,
+  InstructorAccountDto,
+  OrganizationDto,
+  PaymentDto,
+  ScheduleEntryDto,
+  SessionResponse,
+  StudentDto,
+  TournamentDto,
+} from '../types/api';
+import {
+  ActivityItem,
+  AdminProfile,
+  AdminRole,
+  AnnouncementRecord,
+  AttendanceDailyPoint,
+  ClassSession,
+  DashboardSnapshot,
+  Dojo,
+  FeeLedgerItem,
+  GradingOrTournamentEvent,
+  InstructorRecord,
+  Organisation,
+  StudentRecord,
+} from '../types/viewModels';
+import {
+  formatCurrencyAmount,
+  formatDateDDMMMYYYY,
+  formatDateStringDDMMMYYYY,
+  formatIsoDateLocal,
+} from '../utils/formatters';
+
+/**
+ * Explicit DTO-to-View-Model Mappers
+ *
+ * Converts exact DojoFLOW Android / HTTPS Management API DTOs into existing UI view models.
+ * - Preserves raw domain strings (such as belt labels) instead of inventing/normalizing enums.
+ * - Tolerates missing optional legacy Firestore fields.
+ * - Handles Firestore `{ _seconds, _nanoseconds }` timestamp objects safely.
+ * - Does not fabricate unimplemented server-side aggregates.
+ */
+
+const CURRENCY_SYMBOL_MAP: Record<Currency, string> = {
+  INR: '₹',
+  USD: '$',
+  EUR: '€',
+  GBP: '£',
+  AED: 'AED ',
+  SGD: 'S$',
+  JPY: '¥',
+};
+
+const SHORT_MONTHS = [
+  'JAN',
+  'FEB',
+  'MAR',
+  'APR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AUG',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DEC',
+];
+
+const SHORT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+export function mapApiAdminRoleToLabel(role: ApiAdminRole): AdminRole {
+  return role === 'founder' ? 'Founder' : 'Top Sensei';
+}
+
+export function getCurrencySymbol(currencyCode?: string): string {
+  if (!currencyCode) return CURRENCY_SYMBOL_MAP.INR;
+  const upper = currencyCode.trim().toUpperCase() as Currency;
+  return CURRENCY_SYMBOL_MAP[upper] ?? `${upper} `;
+}
+
+export function firestoreTimestampToDate(
+  ts?: FirestoreTimestampJson | null,
+): Date | null {
+  if (!ts || typeof ts._seconds !== 'number' || !Number.isFinite(ts._seconds)) {
+    return null;
+  }
+  const nanos =
+    typeof ts._nanoseconds === 'number' && Number.isFinite(ts._nanoseconds)
+      ? ts._nanoseconds
+      : 0;
+  return new Date(ts._seconds * 1000 + Math.floor(nanos / 1_000_000));
+}
+
+export function formatFirestoreTimestamp(
+  ts?: FirestoreTimestampJson | null,
+): string {
+  const date = firestoreTimestampToDate(ts);
+  if (!date) return '—';
+  return formatDateDDMMMYYYY(date);
+}
+
+function parseDisplayDateParts(dateStr?: string): {
+  monthShort: string;
+  dayNumber: string;
+  dateLabel: string;
+} {
+  if (!dateStr || !dateStr.trim()) {
+    return { monthShort: 'TBD', dayNumber: '--', dateLabel: 'Date not set' };
+  }
+  const parsed = new Date(dateStr);
+  if (!Number.isNaN(parsed.getTime())) {
+    const monthShort = SHORT_MONTHS[parsed.getMonth()] ?? 'TBD';
+    const dayNumber = String(parsed.getDate()).padStart(2, '0');
+    return {
+      monthShort,
+      dayNumber,
+      dateLabel: formatDateDDMMMYYYY(parsed),
+    };
+  }
+  return {
+    monthShort: 'DATE',
+    dayNumber: '--',
+    dateLabel: dateStr,
+  };
+}
+
+function inferBeltBarColor(rawBelt?: string): string {
+  const lower = (rawBelt ?? '').toLowerCase();
+  if (lower.includes('black') || lower.includes('dan')) return 'Black';
+  if (lower.includes('brown')) return 'Brown';
+  if (lower.includes('purple')) return 'Purple';
+  if (lower.includes('blue')) return 'Blue';
+  if (lower.includes('green')) return 'Green';
+  if (lower.includes('orange')) return 'Orange';
+  if (lower.includes('yellow')) return 'Yellow';
+  return 'White';
+}
+
+function computeInitials(label: string): string {
+  const words = label
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length === 0) return 'DF';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
+}
+
+export function parseScheduleEntriesJson(entriesJson?: string): ScheduleEntryDto[] {
+  if (!entriesJson || !entriesJson.trim()) return [];
+  try {
+    const parsed = JSON.parse(entriesJson);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is ScheduleEntryDto =>
+        typeof entry === 'object' &&
+        entry !== null &&
+        typeof entry.dayOrDate === 'string' &&
+        typeof entry.sessionTime === 'string' &&
+        typeof entry.activity === 'string' &&
+        typeof entry.isNoClass === 'boolean',
+    );
+  } catch {
+    return [];
+  }
+}
+
+export interface AuthenticatedUserIdentity {
+  displayName?: string | null;
+  email?: string | null;
+}
+
+export function mapSessionToAdminProfile(
+  session: SessionResponse,
+  organization?: OrganizationDto,
+  authUser?: AuthenticatedUserIdentity | null,
+): AdminProfile {
+  const roleLabel = mapApiAdminRoleToLabel(session.role);
+  const resolvedName =
+    (session.role === 'top_sensei' && organization?.topSenseiName?.trim()) ||
+    authUser?.displayName?.trim() ||
+    authUser?.email?.split('@')[0]?.trim() ||
+    roleLabel;
+
+  const orgCount = session.organisations.length;
+  const scopeLabel =
+    orgCount === 1
+      ? session.organisations[0].name
+      : `${orgCount} authorised organisations`;
+
+  return {
+    id: session.uid,
+    name: resolvedName,
+    honorificTitle: '',
+    role: roleLabel,
+    apiRole: session.role,
+    rank: roleLabel,
+    email: authUser?.email?.trim() || organization?.contactEmail?.trim() || '',
+    initials: computeInitials(resolvedName),
+    assignedScope: scopeLabel,
+  };
+}
+
+export function mapOrganizationDtoToViewModel(
+  dto: OrganizationDto,
+  apiBaseUrl = '',
+): Organisation {
+  const currencyCode = dto.currency?.trim() || 'INR';
+  const locationParts = [dto.city, dto.state, dto.country]
+    .map((p) => p?.trim())
+    .filter(Boolean);
+
+  return {
+    id: dto.id,
+    name: dto.name?.trim() || 'Unnamed Organisation',
+    shortName: dto.shortName?.trim() || dto.name?.trim() || 'Organisation',
+    style: dto.martialArtStyle?.trim() || 'Shotokan Karate',
+    foundedYear: dto.dateOfEstablishment?.trim() || '—',
+    headquarters:
+      dto.address?.trim() || locationParts.join(', ') || 'Not specified',
+    currencySymbol: getCurrencySymbol(currencyCode),
+    currencyCode,
+    logoUrl: resolveApiMediaUrl(apiBaseUrl, dto.logoUrl),
+    contactEmail: dto.contactEmail?.trim() || '',
+    contactPhone: dto.contactPhone?.trim() || '',
+    topSenseiName: dto.topSenseiName?.trim() || '',
+    website: dto.website?.trim() || '',
+    affiliation: dto.affiliation?.trim() || '',
+    rawProfile: {
+      name: dto.name ?? '',
+      shortName: dto.shortName ?? '',
+      martialArtStyle: dto.martialArtStyle ?? '',
+      country: dto.country ?? '',
+      language: dto.language ?? '',
+      contactEmail: dto.contactEmail ?? '',
+      contactPhone: dto.contactPhone ?? '',
+      topSenseiName: dto.topSenseiName ?? '',
+      address: dto.address ?? '',
+      city: dto.city ?? '',
+      state: dto.state ?? '',
+      website: dto.website ?? '',
+      description: dto.description ?? '',
+      dateOfEstablishment: dto.dateOfEstablishment ?? '',
+      affiliation: dto.affiliation ?? '',
+      announcementGreeting: dto.announcementGreeting ?? '',
+      announcementClosing: dto.announcementClosing ?? '',
+      defaultUniform: dto.defaultUniform ?? '',
+      defaultItemsToBring: dto.defaultItemsToBring ?? '',
+      currency: currencyCode,
+    },
+  };
+}
+
+export function mapDojoDtoToViewModel(
+  dto: DojoDto,
+  apiBaseUrl = '',
+  derived?: {
+    studentCount?: number;
+    todayAttended?: number;
+    todayExpected?: number;
+    paymentTotal?: number;
+    scheduleCount?: number;
+  },
+): Dojo {
+  const locationParts = [dto.locality, dto.city, dto.state]
+    .map((p) => p?.trim())
+    .filter(Boolean);
+  const code = [dto.cityCode?.trim(), dto.shortName?.trim()]
+    .filter(Boolean)
+    .join('-');
+  const statusLower = (dto.status ?? 'active').toLowerCase();
+  const apiStatus = statusLower === 'inactive' ? 'inactive' : 'active';
+
+  return {
+    id: dto.id,
+    code: code || dto.id.slice(0, 8),
+    name: dto.name?.trim() || 'Unnamed Dojo',
+    cityArea: locationParts.join(', ') || 'Location not set',
+    address: dto.address?.trim() || '',
+    leadInstructor:
+      dto.assignedShihanUids && dto.assignedShihanUids.length > 0
+        ? `${dto.assignedShihanUids.length} assigned`
+        : 'Unassigned',
+    totalKaratekas: derived?.studentCount ?? 0,
+    activeKaratekas: derived?.studentCount ?? 0,
+    todayAttended: derived?.todayAttended ?? 0,
+    todayExpected: derived?.todayExpected ?? 0,
+    monthlyFeeCollected: derived?.paymentTotal ?? dto.monthlyFee ?? 0,
+    monthlyFeeExpected: 0,
+    classesToday: derived?.scheduleCount ?? 0,
+    matAreas: 0,
+    status: apiStatus === 'inactive' ? 'Inactive' : 'Operating',
+    logoUrl: resolveApiMediaUrl(apiBaseUrl, dto.logoUrl),
+    apiStatus,
+    shortName: dto.shortName ?? '',
+    locality: dto.locality ?? '',
+    city: dto.city ?? '',
+    cityCode: dto.cityCode ?? '',
+    state: dto.state ?? '',
+    country: dto.country ?? '',
+    postalCode: dto.postalCode ?? '',
+    contactNumber: dto.contactNumber ?? '',
+    email: dto.email ?? '',
+    openingDate: dto.openingDate ?? '',
+    assignedShihanUids: Array.isArray(dto.assignedShihanUids)
+      ? dto.assignedShihanUids
+      : [],
+    monthlyFee:
+      typeof dto.monthlyFee === 'number' && Number.isFinite(dto.monthlyFee)
+        ? dto.monthlyFee
+        : undefined,
+    quarterlyFee:
+      typeof dto.quarterlyFee === 'number' && Number.isFinite(dto.quarterlyFee)
+        ? dto.quarterlyFee
+        : undefined,
+    halfYearlyFee:
+      typeof dto.halfYearlyFee === 'number' && Number.isFinite(dto.halfYearlyFee)
+        ? dto.halfYearlyFee
+        : undefined,
+    annuallyFee:
+      typeof dto.annuallyFee === 'number' && Number.isFinite(dto.annuallyFee)
+        ? dto.annuallyFee
+        : undefined,
+  };
+}
+
+export function mapStudentDtoToViewModel(
+  dto: StudentDto,
+  dojoNameById: Record<string, string>,
+  apiBaseUrl = '',
+): StudentRecord {
+  const dojoId = dto.dojoId ?? dto.managingDojoId ?? '';
+  const rawBelt = dto.currentBelt?.trim() || 'White Belt';
+  const statusText = dto.status?.trim() || 'active';
+  const apiStatus =
+    statusText.toLowerCase() === 'inactive' ? 'inactive' : 'active';
+  const normalizedAge =
+    typeof dto.age === 'number' && Number.isFinite(dto.age)
+      ? Math.trunc(dto.age)
+      : undefined;
+
+  return {
+    id: dto.id,
+    memberId: dto.rollNumber?.trim() || dto.id,
+    rollNumber: dto.rollNumber?.trim() || undefined,
+    name: dto.fullName?.trim() || 'Unnamed Student',
+    dojoId,
+    dojoName: dojoNameById[dojoId] ?? (dojoId || 'Unassigned Dojo'),
+    beltColor: inferBeltBarColor(rawBelt),
+    // Preserve raw belt string from Android record verbatim
+    rankLabel: rawBelt,
+    attendanceRate30d: null,
+    feeStatus: dto.feePlan?.trim() || statusText,
+    lastSession: dto.admissionDate?.trim()
+      ? formatDateStringDDMMMYYYY(dto.admissionDate)
+      : formatFirestoreTimestamp(dto.updatedAt),
+    status: statusText,
+    apiStatus,
+    photoUrl: resolveApiMediaUrl(apiBaseUrl, dto.photoUrl),
+    feePlan: dto.feePlan ?? '',
+    batchClass: dto.batchClass ?? '',
+    email: dto.email ?? '',
+    studentMobile: dto.studentMobile ?? '',
+    parentGuardianMobile: dto.parentGuardianMobile ?? '',
+    dateOfBirth: dto.dateOfBirth ?? '',
+    admissionDate: dto.admissionDate ?? '',
+    leavingDate: dto.leavingDate ?? '',
+    leavingReason: dto.leavingReason ?? '',
+    managingDojoId: dto.managingDojoId,
+    rawProfile: {
+      dojoId: dto.dojoId ?? '',
+      fullName: dto.fullName ?? '',
+      currentBelt: dto.currentBelt ?? '',
+      gender: dto.gender ?? '',
+      dateOfBirth: dto.dateOfBirth ?? '',
+      age: normalizedAge,
+      fatherName: dto.fatherName ?? '',
+      motherName: dto.motherName ?? '',
+      parentGuardianName: dto.parentGuardianName ?? '',
+      parentGuardianMobile: dto.parentGuardianMobile ?? '',
+      studentMobile: dto.studentMobile ?? '',
+      email: dto.email ?? '',
+      address: dto.address ?? '',
+      locality: dto.locality ?? '',
+      city: dto.city ?? '',
+      state: dto.state ?? '',
+      country: dto.country ?? '',
+      postalCode: dto.postalCode ?? '',
+      admissionDate: dto.admissionDate ?? '',
+      trainingType: dto.trainingType ?? '',
+      trainingMode: dto.trainingMode ?? '',
+      batchClass: dto.batchClass ?? '',
+      trainingAddress: dto.trainingAddress ?? '',
+      trainingLocation: dto.trainingLocation ?? '',
+      onlineMeetingInfo: dto.onlineMeetingInfo ?? '',
+      studentDesignation: dto.studentDesignation ?? '',
+      emergencyContact: dto.emergencyContact ?? '',
+      notes: dto.notes ?? '',
+      feePlan: dto.feePlan ?? '',
+      status: apiStatus,
+      leavingDate: dto.leavingDate ?? '',
+      leavingReason: dto.leavingReason ?? '',
+    },
+  };
+}
+
+export function mapInstructorDtoToViewModel(
+  dto: InstructorAccountDto,
+  dojoNameById: Record<string, string>,
+): InstructorRecord {
+  const primaryDojoId = dto.assignedDojoIds?.[0] ?? '';
+  const assignedNames = (dto.assignedDojoIds ?? [])
+    .map((id) => dojoNameById[id] ?? id)
+    .filter(Boolean);
+
+  return {
+    id: dto.id,
+    name: dto.fullName?.trim() || dto.email?.trim() || 'Unnamed Instructor',
+    rank: dto.role?.trim() || 'sensei',
+    designation: dto.email?.trim() || 'Instructor Account',
+    primaryDojoId,
+    primaryDojoName:
+      assignedNames.length > 0 ? assignedNames.join(', ') : 'No dojo assigned',
+    weeklyClasses: null,
+    activeStudents: null,
+    certificationStatus: dto.status?.trim() || 'invited',
+  };
+}
+
+function resolveScheduleDayBucket(
+  daysOfWeek?: string[],
+): 'Today' | 'Tomorrow' | 'Scheduled' {
+  if (!daysOfWeek || daysOfWeek.length === 0) {
+    return 'Scheduled';
+  }
+  const now = new Date();
+  const todayIdx = now.getDay();
+  const tomorrowIdx = (todayIdx + 1) % 7;
+  const todayShort = SHORT_DAYS[todayIdx].toLowerCase();
+  const tomorrowShort = SHORT_DAYS[tomorrowIdx].toLowerCase();
+
+  const normalizedDays = daysOfWeek.map((d) => d.trim().toLowerCase());
+  if (normalizedDays.some((d) => d.startsWith(todayShort) || d === 'daily' || d === 'everyday')) {
+    return 'Today';
+  }
+  if (normalizedDays.some((d) => d.startsWith(tomorrowShort))) {
+    return 'Tomorrow';
+  }
+  return 'Scheduled';
+}
+
+export function mapScheduleDtoToViewModel(
+  dto: ClassScheduleDto,
+  dojoNameById: Record<string, string>,
+): ClassSession {
+  const dojoId = dto.dojoId ?? '';
+  const daysSummary =
+    dto.daysOfWeek && dto.daysOfWeek.length > 0
+      ? dto.daysOfWeek.join(', ')
+      : dto.recurrenceType?.trim() || 'Schedule';
+
+  return {
+    id: dto.id,
+    dojoId,
+    dojoName: dojoNameById[dojoId] ?? (dojoId || 'Dojo'),
+    dayBucket: resolveScheduleDayBucket(dto.daysOfWeek),
+    startTime: dto.startTime?.trim() || '--:--',
+    endTime: dto.endTime?.trim() || '--:--',
+    title: dto.title?.trim() || 'Regular Karate Training',
+    discipline: dto.description?.trim() || daysSummary,
+    instructorName: dto.instructorName?.trim() || 'Assigned Instructor',
+    beltRange: dto.uniform?.trim() || daysSummary,
+    enrolled: 0,
+    capacity: 0,
+    status: 'Scheduled',
+  };
+}
+
+export function mapAttendanceSessionsToDailyPoints(
+  sessions: AttendanceSessionDto[],
+): AttendanceDailyPoint[] {
+  const byDate = new Map<string, AttendanceDailyPoint>();
+  const todayIso = formatIsoDateLocal(new Date());
+
+  for (const session of sessions) {
+    const dateKey = session.date?.trim() || formatFirestoreTimestamp(session.createdAt);
+    const presentCount = session.presentStudentIds?.length ?? 0;
+    const absentCount = session.absentStudentIds?.length ?? 0;
+    const unmarkedCount = session.unmarkedStudentIds?.length ?? 0;
+    const totalStudents =
+      typeof session.totalStudents === 'number' && session.totalStudents > 0
+        ? session.totalStudents
+        : presentCount + absentCount + unmarkedCount;
+
+    const existing = byDate.get(dateKey);
+    const dojoId = session.dojoId ?? 'unknown';
+
+    if (existing) {
+      existing.attended += presentCount;
+      existing.scheduled += totalStudents;
+      const branch = existing.byDojo[dojoId] ?? { attended: 0, scheduled: 0 };
+      branch.attended += presentCount;
+      branch.scheduled += totalStudents;
+      existing.byDojo[dojoId] = branch;
+    } else {
+      const parsed = new Date(dateKey);
+      const isValidDate = !Number.isNaN(parsed.getTime());
+      const normalizedIso = isValidDate ? formatIsoDateLocal(parsed) : dateKey;
+      const label = isValidDate
+        ? formatDateDDMMMYYYY(parsed)
+        : dateKey;
+      const shortDay = isValidDate ? SHORT_DAYS[parsed.getDay()] ?? '' : '';
+
+      byDate.set(dateKey, {
+        dateIso: normalizedIso,
+        label,
+        shortDay,
+        attended: presentCount,
+        scheduled: totalStudents,
+        isToday: normalizedIso === todayIso,
+        byDojo: {
+          [dojoId]: { attended: presentCount, scheduled: totalStudents },
+        },
+      });
+    }
+  }
+
+  return Array.from(byDate.values()).sort((a, b) =>
+    a.dateIso.localeCompare(b.dateIso),
+  );
+}
+
+export function mapPaymentDtoToViewModel(
+  dto: PaymentDto,
+  dojoNameById: Record<string, string>,
+): FeeLedgerItem {
+  const dojoId = dto.dojoId ?? '';
+  const planParts = [dto.feePeriod?.trim(), dto.paymentMethod?.trim()].filter(Boolean);
+
+  return {
+    id: dto.id,
+    invoiceNo: dto.receiptNumber?.trim() || dto.id,
+    studentName: dto.studentName?.trim() || dto.studentId || 'Student',
+    dojoId,
+    dojoName: dojoNameById[dojoId] ?? (dojoId || 'Dojo'),
+    planName: planParts.join(' · ') || 'Payment',
+    amount: typeof dto.amount === 'number' ? dto.amount : 0,
+    currencySymbol: getCurrencySymbol(dto.currency),
+    dueDate: dto.paymentDate?.trim()
+      ? formatDateStringDDMMMYYYY(dto.paymentDate)
+      : formatFirestoreTimestamp(dto.createdAt),
+    status: 'Settled',
+  };
+}
+
+export function mapBeltPromotionDtoToViewModel(
+  dto: BeltPromotionDto,
+  dojoNameById: Record<string, string>,
+): GradingOrTournamentEvent {
+  const dojoId = dto.dojoId ?? 'all';
+  const dateParts = parseDisplayDateParts(dto.promotionDate);
+  const beltProgression = [dto.previousBelt?.trim(), dto.newBelt?.trim()]
+    .filter(Boolean)
+    .join(' → ');
+
+  return {
+    id: dto.id,
+    kind: 'Grading',
+    title: dto.studentName?.trim()
+      ? `${dto.studentName.trim()}${beltProgression ? ` — ${beltProgression}` : ''}`
+      : beltProgression || 'Belt Promotion',
+    dateLabel: dateParts.dateLabel,
+    monthShort: dateParts.monthShort,
+    dayNumber: dateParts.dayNumber,
+    dojoId,
+    venue: dojoNameById[dojoId] ?? (dojoId === 'all' ? 'Organisation-wide' : dojoId),
+    participantsCount: 1,
+    participantsLabel: beltProgression || 'Belt Promotion',
+    chiefExaminerOrHost: dto.examinerName?.trim()
+      ? `Examiner: ${dto.examinerName.trim()}`
+      : 'Examiner not recorded',
+    statusLabel: dto.certificateNumber?.trim()
+      ? `Cert. ${dto.certificateNumber.trim()}`
+      : 'Recorded promotion',
+    highlightNote: dto.comments?.trim() || 'Kyu / Dan Belt Promotion',
+  };
+}
+
+export function mapTournamentDtoToViewModel(
+  dto: TournamentDto,
+  dojoNameById: Record<string, string>,
+  apiBaseUrl = '',
+): GradingOrTournamentEvent {
+  const dojoId = dto.dojoId?.trim() ? dto.dojoId.trim() : 'all';
+  const dateParts = parseDisplayDateParts(dto.date);
+  const venueLabel =
+    dto.venue?.trim() ||
+    (dojoId === 'all'
+      ? 'Organisation-wide'
+      : dojoNameById[dojoId] ?? dojoId);
+
+  return {
+    id: dto.id,
+    kind: 'Tournament',
+    title: dto.name?.trim() || 'Tournament',
+    dateLabel: dateParts.dateLabel,
+    monthShort: dateParts.monthShort,
+    dayNumber: dateParts.dayNumber,
+    dojoId,
+    venue: venueLabel,
+    participantsCount: 0,
+    participantsLabel: dto.organizer?.trim() || 'Federation Tournament',
+    chiefExaminerOrHost: dto.organizer?.trim()
+      ? `Organizer: ${dto.organizer.trim()}`
+      : 'Organizer not set',
+    statusLabel: dto.status?.trim() || 'upcoming',
+    highlightNote: dto.registrationDeadline?.trim()
+      ? `Registration deadline: ${dto.registrationDeadline.trim()}`
+      : dto.description?.trim() || 'Tournament',
+    posterUrl: resolveApiMediaUrl(apiBaseUrl, dto.posterUrl),
+  };
+}
+
+export function mapAnnouncementDtoToViewModel(
+  dto: AnnouncementDto,
+  dojoNameById: Record<string, string>,
+): AnnouncementRecord {
+  const dojoId = dto.dojoId?.trim() ? dto.dojoId.trim() : 'all';
+
+  return {
+    id: dto.id,
+    title: dto.title?.trim() || 'Announcement',
+    audience: dto.targetAudience?.trim() || 'Parents & Students',
+    dojoId,
+    dojoName:
+      dojoId === 'all'
+        ? 'All Federation Dojos'
+        : dojoNameById[dojoId] ?? dojoId,
+    publishedBy: dto.publishedBy?.trim() || 'Administrator',
+    publishedDate: formatFirestoreTimestamp(dto.createdAt),
+    readRate: dto.message?.trim() ? dto.message.trim().slice(0, 64) : '—',
+    message: dto.message,
+  };
+}
+
+export function mapDashboardDtosToSnapshot(params: {
+  selectedDojoId: string;
+  selectedDojoName: string;
+  dashboard: DashboardResponse;
+  dojos: DojoDto[];
+  schedules: ClassScheduleDto[];
+  attendanceSessions: AttendanceSessionDto[];
+  payments: PaymentDto[];
+  gradings: BeltPromotionDto[];
+  tournaments: TournamentDto[];
+  apiBaseUrl?: string;
+}): DashboardSnapshot {
+  const {
+    selectedDojoId,
+    selectedDojoName,
+    dashboard,
+    dojos,
+    schedules,
+    attendanceSessions,
+    payments,
+    gradings,
+    tournaments,
+    apiBaseUrl = '',
+  } = params;
+
+  const dojoNameById: Record<string, string> = {};
+  for (const d of dojos) {
+    dojoNameById[d.id] = d.name?.trim() || d.id;
+  }
+
+  const counts = dashboard.item.counts;
+  const scopedDojos =
+    selectedDojoId === 'all'
+      ? dojos
+      : dojos.filter((d) => d.id === selectedDojoId);
+  const activeDojosCount = scopedDojos.filter(
+    (d) => (d.status ?? 'active').toLowerCase() === 'active',
+  ).length;
+  const totalDojosCount =
+    selectedDojoId === 'all' ? counts.dojos : scopedDojos.length;
+
+  const attendanceSeries = mapAttendanceSessionsToDailyPoints(attendanceSessions);
+  const latestAttendance = attendanceSeries[attendanceSeries.length - 1];
+  const todayAttended = latestAttendance?.attended ?? 0;
+  const todayExpected = latestAttendance?.scheduled ?? 0;
+  const todayAttendanceRate =
+    todayExpected > 0
+      ? Math.round((todayAttended / todayExpected) * 1000) / 10
+      : 0;
+
+  const paymentTotalFromPage = payments.reduce(
+    (sum, p) => sum + (typeof p.amount === 'number' ? p.amount : 0),
+    0,
+  );
+
+  const upcomingClasses = schedules.map((s) =>
+    mapScheduleDtoToViewModel(s, dojoNameById),
+  );
+
+  const upcomingEvents: GradingOrTournamentEvent[] = [
+    ...gradings.map((g) => mapBeltPromotionDtoToViewModel(g, dojoNameById)),
+    ...tournaments.map((t) =>
+      mapTournamentDtoToViewModel(t, dojoNameById, apiBaseUrl),
+    ),
+  ];
+
+  // Build chronological activity feed strictly from returned records
+  const recentActivities: ActivityItem[] = [
+    ...gradings.slice(0, 3).map((g) => ({
+      id: `grading_${g.id}`,
+      dojoId: g.dojoId ?? '',
+      dojoName: dojoNameById[g.dojoId ?? ''] ?? 'Dojo',
+      category: 'Grading' as const,
+      summary: `${g.studentName?.trim() || 'Student'} promoted to ${g.newBelt?.trim() || 'new belt'}`,
+      detail: g.comments?.trim() || `Previous belt: ${g.previousBelt?.trim() || '—'}`,
+      actor: g.examinerName?.trim() || 'Examiner',
+      timestampLabel: g.promotionDate?.trim()
+        ? formatDateStringDDMMMYYYY(g.promotionDate)
+        : formatFirestoreTimestamp(g.createdAt),
+    })),
+    ...payments.slice(0, 3).map((p) => ({
+      id: `payment_${p.id}`,
+      dojoId: p.dojoId ?? '',
+      dojoName: dojoNameById[p.dojoId ?? ''] ?? 'Dojo',
+      category: 'Fees' as const,
+      summary: `Payment recorded for ${p.studentName?.trim() || 'Student'}`,
+      detail: `${formatCurrencyAmount(p.amount ?? 0, getCurrencySymbol(p.currency))} · ${p.paymentMethod?.trim() || 'Payment'} (${p.feePeriod?.trim() || 'Fee'})`,
+      actor: p.recordedByUid?.trim() || 'Admin',
+      timestampLabel: p.paymentDate?.trim()
+        ? formatDateStringDDMMMYYYY(p.paymentDate)
+        : formatFirestoreTimestamp(p.createdAt),
+    })),
+    ...attendanceSessions.slice(0, 3).map((a) => ({
+      id: `attendance_${a.id}`,
+      dojoId: a.dojoId ?? '',
+      dojoName: dojoNameById[a.dojoId ?? ''] ?? 'Dojo',
+      category: 'Attendance' as const,
+      summary: a.title?.trim() || 'Attendance Session',
+      detail: `${a.presentStudentIds?.length ?? 0} present of ${a.totalStudents ?? 0} total students`,
+      actor: a.instructorName?.trim() || 'Instructor',
+      timestampLabel: a.date?.trim()
+        ? formatDateStringDDMMMYYYY(a.date)
+        : formatFirestoreTimestamp(a.createdAt),
+    })),
+  ];
+
+  return {
+    selectedDojoId,
+    selectedDojoName,
+    metrics: {
+      totalKaratekas: counts.students,
+      karatekasDeltaLabel: `${counts.instructors} instructors`,
+      activeKaratekaRate: 0,
+      activeDojos: activeDojosCount,
+      totalDojos: totalDojosCount,
+      totalMatAreas: 0,
+      todayAttended,
+      todayExpected,
+      todayAttendanceRate,
+      classesToday: schedules.length,
+      feeCollected: paymentTotalFromPage,
+      feeExpected: 0,
+      feeCollectionRate: 0,
+      billingCycleLabel: `${counts.payments} recorded payments`,
+      apiCounts: counts,
+      generatedAt: dashboard.item.generatedAt,
+    },
+    attendanceSeries,
+    upcomingClasses,
+    upcomingEvents,
+    recentActivities,
+  };
+}

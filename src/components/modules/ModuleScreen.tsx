@@ -1,0 +1,2259 @@
+import React, { useMemo, useState } from 'react';
+import { Archive, ArrowLeft, Edit3, Plus, RotateCcw, Search } from 'lucide-react';
+import { DojoFlowDataMode, DojoFlowRuntimeConfig } from '../../config/env';
+import { NAVIGATION_ITEMS } from '../../config/navigation';
+import { useAsyncResource } from '../../hooks/useAsyncResource';
+import {
+  formatMutationError,
+  MutationErrorState,
+} from '../../hooks/useIdempotentSubmit';
+import { DojoFlowDataService } from '../../services/types';
+import {
+  ApiRecord,
+  ListStatusFilter,
+  ReportResponse,
+  ReportType,
+  UpdateStudentRequest,
+} from '../../types/api';
+import {
+  AdminProfile,
+  AnnouncementRecord,
+  AttendanceDailyPoint,
+  ClassSession,
+  DashboardSnapshot,
+  Dojo,
+  FeeLedgerItem,
+  GradingOrTournamentEvent,
+  InstructorRecord,
+  NavigationModuleId,
+  Organisation,
+  StudentRecord,
+} from '../../types/viewModels';
+import { AuthenticatedApiImage } from '../ui/AuthenticatedApiImage';
+import { BeltIndicator } from '../ui/BeltIndicator';
+import { ConfirmDialog } from '../ui/ConfirmDialog';
+import { EmptyState } from '../ui/EmptyState';
+import { SectionCard } from '../ui/SectionCard';
+import { SegmentedControl } from '../ui/SegmentedControl';
+import { ErrorState, TableLoadingSkeleton } from '../ui/StateViews';
+import { ToastBanner, ToastMessage } from '../ui/ToastBanner';
+import {
+  formatCurrencyAmount,
+  formatDateDDMMMYYYY,
+  formatIndianNumber,
+} from '../../utils/formatters';
+import { DojoFormDrawer } from './DojoFormDrawer';
+import { OrganisationSettingsDrawer } from './OrganisationSettingsDrawer';
+import { StudentArchiveDialog } from './StudentArchiveDialog';
+import { StudentFormDrawer } from './StudentFormDrawer';
+
+interface ModuleScreenProps {
+  moduleId: Exclude<NavigationModuleId, 'dashboard'>;
+  service: DojoFlowDataService;
+  runtimeConfig: DojoFlowRuntimeConfig;
+  organisation: Organisation;
+  activeOrgId: string;
+  dataMode: DojoFlowDataMode;
+  currentAdmin: AdminProfile;
+  dojos: Dojo[];
+  selectedDojoId: string;
+  mediaVersion?: number;
+  onDataMutated?: (options?: { mediaChanged?: boolean }) => Promise<void> | void;
+  onSelectDojo: (dojoId: string) => void;
+  onBackToDashboard: () => void;
+  onReauthenticate?: () => void;
+  onSignOut?: () => void;
+  onOpenLiveSignIn?: () => void;
+}
+
+interface ModulePayload {
+  students?: StudentRecord[];
+  instructors?: InstructorRecord[];
+  schedules?: ClassSession[];
+  attendance?: AttendanceDailyPoint[];
+  feeLedger?: FeeLedgerItem[];
+  grading?: GradingOrTournamentEvent[];
+  tournaments?: GradingOrTournamentEvent[];
+  announcements?: AnnouncementRecord[];
+  dashboardSnapshot?: DashboardSnapshot;
+  report?: ReportResponse<ApiRecord>;
+  nextCursor: string | null;
+}
+
+const REPORT_TYPE_OPTIONS: { value: ReportType; label: string }[] = [
+  { value: 'students', label: 'Students' },
+  { value: 'attendance', label: 'Attendance' },
+  { value: 'fees', label: 'Fees' },
+  { value: 'grading', label: 'Grading' },
+  { value: 'events', label: 'Events' },
+];
+
+const REPORT_COLUMNS: Record<ReportType, { key: string; label: string }[]> = {
+  students: [
+    { key: 'fullName', label: 'Student' },
+    { key: 'rollNumber', label: 'Roll No.' },
+    { key: 'currentBelt', label: 'Belt' },
+    { key: 'feePlan', label: 'Fee Plan' },
+    { key: 'status', label: 'Status' },
+  ],
+  attendance: [
+    { key: 'date', label: 'Date' },
+    { key: 'title', label: 'Session' },
+    { key: 'instructorName', label: 'Instructor' },
+    { key: 'presentStudentIds', label: 'Present' },
+    { key: 'totalStudents', label: 'Total' },
+  ],
+  fees: [
+    { key: 'receiptNumber', label: 'Receipt' },
+    { key: 'studentName', label: 'Student' },
+    { key: 'feePeriod', label: 'Period' },
+    { key: 'paymentMethod', label: 'Method' },
+    { key: 'amount', label: 'Amount' },
+  ],
+  grading: [
+    { key: 'promotionDate', label: 'Date' },
+    { key: 'studentName', label: 'Student' },
+    { key: 'previousBelt', label: 'From Belt' },
+    { key: 'newBelt', label: 'New Belt' },
+    { key: 'examinerName', label: 'Examiner' },
+  ],
+  events: [
+    { key: 'date', label: 'Date' },
+    { key: 'name', label: 'Tournament' },
+    { key: 'venue', label: 'Venue' },
+    { key: 'organizer', label: 'Organizer' },
+    { key: 'status', label: 'Status' },
+  ],
+};
+
+function formatReportCellValue(
+  key: string,
+  value: unknown,
+  currencySymbol: string,
+): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (key === 'amount' && typeof value === 'number') {
+    return formatCurrencyAmount(value, currencySymbol);
+  }
+  if (Array.isArray(value)) {
+    return `${formatIndianNumber(value.length)}`;
+  }
+  if (
+    typeof value === 'object' &&
+    '_seconds' in (value as Record<string, unknown>) &&
+    typeof (value as { _seconds?: unknown })._seconds === 'number'
+  ) {
+    return formatDateDDMMMYYYY(
+      new Date((value as { _seconds: number })._seconds * 1000),
+    );
+  }
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  return String(value);
+}
+
+export const ModuleScreen: React.FC<ModuleScreenProps> = ({
+  moduleId,
+  service,
+  runtimeConfig,
+  organisation,
+  activeOrgId,
+  dataMode,
+  currentAdmin,
+  dojos,
+  selectedDojoId,
+  mediaVersion = 0,
+  onDataMutated,
+  onSelectDojo,
+  onBackToDashboard,
+  onReauthenticate,
+  onSignOut,
+  onOpenLiveSignIn,
+}) => {
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('All');
+  const [beltFilter, setBeltFilter] = useState<string>('All');
+  const [selectedReportType, setSelectedReportType] =
+    useState<ReportType>('students');
+
+  // Milestone 1 administration UI state (strictly disabled in Demo Mode)
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [orgDrawerOpen, setOrgDrawerOpen] = useState(false);
+  const [dojoDrawer, setDojoDrawer] = useState<{
+    open: boolean;
+    mode: 'create' | 'edit';
+    dojo: Dojo | null;
+  }>({ open: false, mode: 'create', dojo: null });
+  const [archiveTarget, setArchiveTarget] = useState<Dojo | null>(null);
+  const [archiveSubmitting, setArchiveSubmitting] = useState(false);
+  const [archiveError, setArchiveError] = useState<MutationErrorState | null>(
+    null,
+  );
+
+  // Milestone 2 student administration UI state (strictly disabled in Demo Mode)
+  const [studentDrawer, setStudentDrawer] = useState<{
+    open: boolean;
+    mode: 'create' | 'edit';
+    student: StudentRecord | null;
+  }>({ open: false, mode: 'create', student: null });
+  const [studentArchiveTarget, setStudentArchiveTarget] =
+    useState<StudentRecord | null>(null);
+  const [studentArchiveSubmitting, setStudentArchiveSubmitting] =
+    useState(false);
+  const [studentArchiveError, setStudentArchiveError] =
+    useState<MutationErrorState | null>(null);
+
+  const canManageLiveRecords =
+    dataMode === 'api' &&
+    Boolean(activeOrgId) &&
+    Boolean(service.updateOrganisation && service.createDojo && service.updateDojo);
+
+  const canManageStudents =
+    dataMode === 'api' &&
+    Boolean(activeOrgId) &&
+    Boolean(service.createStudent && service.updateStudent);
+
+  const showSuccessToast = (title: string, detail?: string) => {
+    setToast({ id: Date.now(), tone: 'success', title, detail });
+  };
+
+  const handleConfirmDojoStatusToggle = async () => {
+    if (
+      !archiveTarget ||
+      !canManageLiveRecords ||
+      !service.updateDojo ||
+      archiveSubmitting
+    ) {
+      return;
+    }
+    const isCurrentlyInactive =
+      archiveTarget.apiStatus === 'inactive' ||
+      archiveTarget.status === 'Inactive';
+    const nextStatus = isCurrentlyInactive ? 'active' : 'inactive';
+
+    setArchiveSubmitting(true);
+    setArchiveError(null);
+    try {
+      const updated = await service.updateDojo(activeOrgId, archiveTarget.id, {
+        status: nextStatus,
+      });
+      await onDataMutated?.();
+      showSuccessToast(
+        nextStatus === 'inactive'
+          ? `Dojo "${updated.name}" archived.`
+          : `Dojo "${updated.name}" reactivated.`,
+        nextStatus === 'inactive'
+          ? 'Historical student, attendance, and payment records remain intact.'
+          : 'Branch is now active and operating.',
+      );
+      setArchiveTarget(null);
+    } catch (err: unknown) {
+      setArchiveError(formatMutationError(err));
+    } finally {
+      setArchiveSubmitting(false);
+    }
+  };
+
+  // Map UI filter to exact server-supported `status` query params in API mode
+  const apiStatusFilter: ListStatusFilter | undefined = useMemo(() => {
+    if (dataMode !== 'api' || statusFilter === 'All') return undefined;
+    if (
+      moduleId === 'students' &&
+      (statusFilter === 'active' || statusFilter === 'inactive')
+    ) {
+      return statusFilter;
+    }
+    if (
+      moduleId === 'instructors' &&
+      (statusFilter === 'active' ||
+        statusFilter === 'invited' ||
+        statusFilter === 'disabled' ||
+        statusFilter === 'revoked')
+    ) {
+      return statusFilter;
+    }
+    if (
+      moduleId === 'events' &&
+      (statusFilter === 'upcoming' || statusFilter === 'completed')
+    ) {
+      return statusFilter;
+    }
+    return undefined;
+  }, [dataMode, moduleId, statusFilter]);
+
+  const scopeKey = `${moduleId}:${selectedDojoId}:${apiStatusFilter ?? 'all'}:${
+    moduleId === 'reports' ? selectedReportType : ''
+  }`;
+  const [pagination, setPagination] = useState<{
+    scopeKey: string;
+    cursorStack: Array<string | undefined>;
+    pageIndex: number;
+  }>({
+    scopeKey,
+    cursorStack: [undefined],
+    pageIndex: 0,
+  });
+
+  // Synchronously reset cursor stack on the exact render pass where scope changes
+  const activeCursorStack =
+    pagination.scopeKey === scopeKey ? pagination.cursorStack : [undefined];
+  const activePageIndex =
+    pagination.scopeKey === scopeKey ? pagination.pageIndex : 0;
+  const cursor = activeCursorStack[activePageIndex];
+
+  const goToFirstPage = () => {
+    setPagination({ scopeKey, cursorStack: [undefined], pageIndex: 0 });
+  };
+
+  const goToPreviousPage = () => {
+    if (activePageIndex <= 0) return;
+    setPagination({
+      scopeKey,
+      cursorStack: activeCursorStack,
+      pageIndex: activePageIndex - 1,
+    });
+  };
+
+  const goToNextPage = (nextCursor: string) => {
+    const nextStack = [
+      ...activeCursorStack.slice(0, activePageIndex + 1),
+      nextCursor,
+    ];
+    setPagination({
+      scopeKey,
+      cursorStack: nextStack,
+      pageIndex: activePageIndex + 1,
+    });
+  };
+
+  const meta = useMemo(
+    () => NAVIGATION_ITEMS.find((item) => item.id === moduleId)!,
+    [moduleId],
+  );
+
+  const selectedDojoName = useMemo(() => {
+    if (selectedDojoId === 'all') return `All Dojos (${dojos.length})`;
+    return dojos.find((d) => d.id === selectedDojoId)?.name ?? 'All Dojos';
+  }, [dojos, selectedDojoId]);
+
+  const moduleState = useAsyncResource<ModulePayload>(
+    async (signal) => {
+      const opts = { signal, cursor, limit: 50, status: apiStatusFilter };
+      switch (moduleId) {
+        case 'dojos':
+          return { nextCursor: null };
+        case 'students': {
+          const page = await service.getStudents(
+            selectedDojoId,
+            activeOrgId,
+            opts,
+          );
+          return { students: page.items, nextCursor: page.nextCursor };
+        }
+        case 'instructors': {
+          const page = await service.getInstructors(
+            selectedDojoId,
+            activeOrgId,
+            opts,
+          );
+          return { instructors: page.items, nextCursor: page.nextCursor };
+        }
+        case 'schedules': {
+          const page = await service.getSchedules(
+            selectedDojoId,
+            activeOrgId,
+            { signal, cursor, limit: 50 },
+          );
+          return { schedules: page.items, nextCursor: page.nextCursor };
+        }
+        case 'attendance': {
+          const page = await service.getAttendance(
+            selectedDojoId,
+            activeOrgId,
+            { signal, cursor, limit: 50 },
+          );
+          return { attendance: page.items, nextCursor: page.nextCursor };
+        }
+        case 'fees': {
+          const [page, snapshot] = await Promise.all([
+            service.getFeeLedger(selectedDojoId, activeOrgId, {
+              signal,
+              cursor,
+              limit: 50,
+            }),
+            service.getDashboardSnapshot(selectedDojoId, activeOrgId, {
+              signal,
+            }),
+          ]);
+          return {
+            feeLedger: page.items,
+            dashboardSnapshot: snapshot,
+            nextCursor: page.nextCursor,
+          };
+        }
+        case 'grading': {
+          const page = await service.getGrading(selectedDojoId, activeOrgId, {
+            signal,
+            cursor,
+            limit: 50,
+          });
+          return { grading: page.items, nextCursor: page.nextCursor };
+        }
+        case 'events': {
+          const page = await service.getTournaments(
+            selectedDojoId,
+            activeOrgId,
+            opts,
+          );
+          return { tournaments: page.items, nextCursor: page.nextCursor };
+        }
+        case 'announcements': {
+          const page = await service.getAnnouncements(
+            selectedDojoId,
+            activeOrgId,
+            { signal, cursor, limit: 50 },
+          );
+          return { announcements: page.items, nextCursor: page.nextCursor };
+        }
+        case 'reports': {
+          if (dataMode === 'api') {
+            const [snapshot, report] = await Promise.all([
+              service.getDashboardSnapshot(selectedDojoId, activeOrgId, {
+                signal,
+              }),
+              service.getReport(selectedReportType, selectedDojoId, activeOrgId, {
+                signal,
+                cursor,
+                limit: 50,
+              }),
+            ]);
+            return {
+              dashboardSnapshot: snapshot,
+              report,
+              nextCursor: report.nextCursor,
+            };
+          }
+          const snapshot = await service.getDashboardSnapshot(
+            selectedDojoId,
+            activeOrgId,
+            { signal },
+          );
+          return { dashboardSnapshot: snapshot, nextCursor: null };
+        }
+        case 'settings':
+          return { nextCursor: null };
+      }
+    },
+    [
+      service,
+      dataMode,
+      moduleId,
+      selectedDojoId,
+      activeOrgId,
+      cursor,
+      apiStatusFilter,
+      selectedReportType,
+    ],
+  );
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const handleConfirmStudentStatusToggle = async (
+    payload: UpdateStudentRequest,
+  ) => {
+    if (
+      !studentArchiveTarget ||
+      !canManageStudents ||
+      !service.updateStudent ||
+      studentArchiveSubmitting
+    ) {
+      return;
+    }
+    const isArchiving = payload.status === 'inactive';
+
+    setStudentArchiveSubmitting(true);
+    setStudentArchiveError(null);
+    try {
+      const updated = await service.updateStudent(
+        activeOrgId,
+        studentArchiveTarget.id,
+        payload,
+      );
+      await onDataMutated?.();
+      moduleState.retry();
+      showSuccessToast(
+        isArchiving
+          ? `Student "${updated.name}" archived.`
+          : `Student "${updated.name}" reactivated.`,
+        isArchiving
+          ? 'Historical attendance, payment receipts, and belt promotions remain intact.'
+          : 'Student status restored to Active. Leaving history remains preserved unless cleared in Edit.',
+      );
+      setStudentArchiveTarget(null);
+    } catch (err: unknown) {
+      setStudentArchiveError(formatMutationError(err));
+    } finally {
+      setStudentArchiveSubmitting(false);
+    }
+  };
+
+  const renderPaginationFooter = (
+    nextCursor: string | null,
+    scopeHint?: string,
+  ) => {
+    const hasPagination = Boolean(nextCursor) || activePageIndex > 0;
+    if (!hasPagination && !scopeHint) return null;
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE6] px-6 py-3">
+        <span className="text-[12px] text-[#7B8190]">
+          {scopeHint ?? 'Cursor-paginated records (max 50 per page)'}
+          {hasPagination ? ` · Page ${activePageIndex + 1}` : ''}
+        </span>
+        {hasPagination && (
+          <div className="flex items-center gap-3">
+            {activePageIndex > 1 && (
+              <button
+                type="button"
+                disabled={moduleState.loading}
+                onClick={goToFirstPage}
+                className="text-[12.5px] font-semibold text-[#555B6A] hover:text-[#20232B] disabled:opacity-50 cursor-pointer"
+              >
+                First page
+              </button>
+            )}
+            {activePageIndex > 0 && (
+              <button
+                type="button"
+                disabled={moduleState.loading}
+                onClick={goToPreviousPage}
+                className="text-[12.5px] font-semibold text-[#555B6A] hover:text-[#20232B] disabled:opacity-50 cursor-pointer"
+              >
+                Previous page
+              </button>
+            )}
+            {nextCursor && (
+              <button
+                type="button"
+                disabled={moduleState.loading}
+                onClick={() => goToNextPage(nextCursor)}
+                className="text-[12.5px] font-semibold text-[#C9212B] hover:text-[#971923] disabled:opacity-50 cursor-pointer"
+              >
+                {moduleState.loading ? 'Loading...' : 'Next page'}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderModuleBody = () => {
+    if (moduleState.error) {
+      return (
+        <ErrorState
+          error={moduleState.error}
+          onRetry={moduleState.retry}
+          onReauthenticate={onReauthenticate}
+          onSignOut={onSignOut}
+        />
+      );
+    }
+
+    if (moduleState.loading && !moduleState.data) {
+      return <TableLoadingSkeleton />;
+    }
+
+    const payload = moduleState.data;
+
+    switch (moduleId) {
+      case 'dojos': {
+        const rows = dojos.filter((d) => {
+          const isInactive =
+            d.apiStatus === 'inactive' || d.status === 'Inactive';
+          const matchesStatus =
+            statusFilter === 'All' ||
+            (statusFilter === 'active' ? !isInactive : isInactive);
+          const matchesScope =
+            selectedDojoId === 'all' || d.id === selectedDojoId;
+          const matchesQuery =
+            !normalizedQuery ||
+            d.name.toLowerCase().includes(normalizedQuery) ||
+            d.code.toLowerCase().includes(normalizedQuery) ||
+            d.leadInstructor.toLowerCase().includes(normalizedQuery) ||
+            d.cityArea.toLowerCase().includes(normalizedQuery);
+          return matchesStatus && matchesScope && matchesQuery;
+        });
+
+        return (
+          <SectionCard
+            title="Federation Dojos"
+            subtitle={
+              dataMode === 'demo'
+                ? `DEMO DATA · ${rows.length} preview branches (read-only)`
+                : `${rows.length} branch records in current view`
+            }
+            noPadding
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                <SegmentedControl
+                  ariaLabel="Filter dojos by status"
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={[
+                    { value: 'All', label: 'All' },
+                    { value: 'active', label: 'Active' },
+                    { value: 'inactive', label: 'Archived' },
+                  ]}
+                />
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B8190]" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Filter dojos..."
+                    className="h-9 w-44 rounded-lg border border-[#E7E5E0] bg-[#FBFBF9] pl-9 pr-3 text-[13px] text-[#20232B] placeholder:text-[#7B8190] focus:border-[#20232B] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={!canManageLiveRecords}
+                  title={
+                    canManageLiveRecords
+                      ? 'Create a new dojo branch'
+                      : 'Sign in with Live API mode to create dojos'
+                  }
+                  onClick={() =>
+                    setDojoDrawer({ open: true, mode: 'create', dojo: null })
+                  }
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Add Dojo</span>
+                </button>
+              </div>
+            }
+          >
+            {rows.length === 0 ? (
+              <EmptyState
+                title="No dojos matched your filter"
+                description="Clear the search input, switch the status filter, or create a new branch."
+                actionLabel="Reset filters"
+                onAction={() => {
+                  setSearchQuery('');
+                  setStatusFilter('All');
+                  onSelectDojo('all');
+                }}
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[820px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
+                      <th className="px-6 py-3">Dojo</th>
+                      <th className="px-4 py-3">Status</th>
+                      <th className="px-4 py-3">Lead Instructor</th>
+                      <th className="px-4 py-3 text-right">Karatekas</th>
+                      <th className="px-4 py-3 text-right">
+                        {dataMode === 'api' ? 'Fee Plans' : 'Monthly Fees'}
+                      </th>
+                      <th className="px-6 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFECE6] text-[13.5px]">
+                    {rows.map((dojo) => {
+                      const isInactive =
+                        dojo.apiStatus === 'inactive' ||
+                        dojo.status === 'Inactive';
+                      const feeRate =
+                        dojo.monthlyFeeExpected > 0
+                          ? Math.round(
+                              (dojo.monthlyFeeCollected /
+                                dojo.monthlyFeeExpected) *
+                                100,
+                            )
+                          : null;
+                      const primaryMonthlyFee =
+                        dojo.monthlyFee !== undefined
+                          ? dojo.monthlyFee
+                          : dojo.monthlyFeeCollected;
+                      return (
+                        <tr
+                          key={dojo.id}
+                          className="transition-colors hover:bg-[#FBFBF9]"
+                        >
+                          <td className="px-6 py-3.5">
+                            <div className="flex items-center gap-3">
+                              {dataMode === 'api' && (
+                                <AuthenticatedApiImage
+                                  service={service}
+                                  mediaUrl={dojo.logoUrl}
+                                  alt={`${dojo.name} logo`}
+                                  fallbackText={dojo.name}
+                                  className="h-9 w-9 rounded-lg"
+                                  refreshKey={mediaVersion}
+                                />
+                              )}
+                              <div>
+                                <p className="font-semibold text-[#20232B]">
+                                  {dojo.name}
+                                </p>
+                                <p className="text-[12px] text-[#7B8190]">
+                                  {dojo.code} · {dojo.cityArea}
+                                  {dojo.matAreas > 0
+                                    ? ` · ${dojo.matAreas} mats`
+                                    : ''}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 text-[12.5px] font-semibold">
+                            <span
+                              className={
+                                isInactive
+                                  ? 'text-[#7B8190]'
+                                  : 'text-[#1F7A4D]'
+                              }
+                            >
+                              {isInactive ? 'Archived' : 'Active'}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3.5 text-[#555B6A]">
+                            {dojo.leadInstructor}
+                          </td>
+                          <td className="px-4 py-3.5 text-right font-semibold text-[#20232B] tabular-nums">
+                            {dataMode === 'api' && dojo.totalKaratekas === 0
+                              ? '—'
+                              : formatIndianNumber(dojo.totalKaratekas)}
+                          </td>
+                          <td className="px-4 py-3.5 text-right tabular-nums">
+                            <span className="font-semibold text-[#20232B]">
+                              {primaryMonthlyFee > 0
+                                ? formatCurrencyAmount(
+                                    primaryMonthlyFee,
+                                    organisation.currencySymbol,
+                                  )
+                                : '—'}
+                            </span>
+                            {dataMode === 'api' && primaryMonthlyFee > 0 && (
+                              <span className="ml-1 text-[11.5px] text-[#7B8190]">
+                                /mo
+                              </span>
+                            )}
+                            {feeRate !== null && (
+                              <span className="ml-1.5 text-[12px] text-[#1F7A4D]">
+                                {feeRate}%
+                              </span>
+                            )}
+                            {dataMode === 'api' &&
+                              (dojo.quarterlyFee !== undefined ||
+                                dojo.annuallyFee !== undefined) && (
+                                <p className="text-[11.5px] text-[#7B8190]">
+                                  {dojo.quarterlyFee !== undefined
+                                    ? `Q: ${formatCurrencyAmount(
+                                        dojo.quarterlyFee,
+                                        organisation.currencySymbol,
+                                      )}`
+                                    : ''}
+                                  {dojo.quarterlyFee !== undefined &&
+                                  dojo.annuallyFee !== undefined
+                                    ? ' · '
+                                    : ''}
+                                  {dojo.annuallyFee !== undefined
+                                    ? `Y: ${formatCurrencyAmount(
+                                        dojo.annuallyFee,
+                                        organisation.currencySymbol,
+                                      )}`
+                                    : ''}
+                                </p>
+                              )}
+                          </td>
+                          <td className="px-6 py-3.5 text-right">
+                            <div className="inline-flex items-center justify-end gap-3 whitespace-nowrap">
+                              <button
+                                type="button"
+                                disabled={!canManageLiveRecords}
+                                title={
+                                  canManageLiveRecords
+                                    ? `Edit ${dojo.name}`
+                                    : 'Read-only in Demo Mode'
+                                }
+                                onClick={() =>
+                                  setDojoDrawer({
+                                    open: true,
+                                    mode: 'edit',
+                                    dojo,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#20232B] hover:text-[#C9212B] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!canManageLiveRecords}
+                                title={
+                                  canManageLiveRecords
+                                    ? isInactive
+                                      ? `Reactivate ${dojo.name}`
+                                      : `Archive ${dojo.name}`
+                                    : 'Read-only in Demo Mode'
+                                }
+                                onClick={() => {
+                                  setArchiveError(null);
+                                  setArchiveTarget(dojo);
+                                }}
+                                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#555B6A] hover:text-[#971923] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                              >
+                                {isInactive ? (
+                                  <>
+                                    <RotateCcw className="h-3.5 w-3.5" />
+                                    <span>Reactivate</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Archive className="h-3.5 w-3.5" />
+                                    <span>Archive</span>
+                                  </>
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  onSelectDojo(
+                                    selectedDojoId === dojo.id ? 'all' : dojo.id,
+                                  )
+                                }
+                                className="text-[12.5px] font-semibold text-[#C9212B] hover:text-[#971923] cursor-pointer"
+                              >
+                                {selectedDojoId === dojo.id
+                                  ? 'Clear scope'
+                                  : 'Scope'}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </SectionCard>
+        );
+      }
+
+      case 'students': {
+        const students = payload?.students ?? [];
+        const beltSet = new Set(
+          students
+            .map((s) => s.rankLabel.trim())
+            .filter((belt) => belt.length > 0),
+        );
+        if (beltFilter !== 'All') {
+          beltSet.add(beltFilter);
+        }
+        const availableBelts = Array.from(beltSet).sort((a, b) =>
+          a.localeCompare(b),
+        );
+
+        const rows = students.filter((s) => {
+          const matchesStatus =
+            statusFilter === 'All' ||
+            (dataMode === 'api'
+              ? (s.status ?? 'active').toLowerCase() ===
+                statusFilter.toLowerCase()
+              : s.feeStatus === statusFilter);
+          const matchesBelt =
+            beltFilter === 'All' || s.rankLabel.trim() === beltFilter;
+          const matchesQuery =
+            !normalizedQuery ||
+            s.name.toLowerCase().includes(normalizedQuery) ||
+            s.memberId.toLowerCase().includes(normalizedQuery) ||
+            (s.rollNumber ?? '').toLowerCase().includes(normalizedQuery) ||
+            s.rankLabel.toLowerCase().includes(normalizedQuery) ||
+            (s.parentGuardianMobile ?? '')
+              .toLowerCase()
+              .includes(normalizedQuery) ||
+            (s.studentMobile ?? '').toLowerCase().includes(normalizedQuery) ||
+            (s.email ?? '').toLowerCase().includes(normalizedQuery) ||
+            (s.batchClass ?? '').toLowerCase().includes(normalizedQuery);
+          return matchesStatus && matchesBelt && matchesQuery;
+        });
+
+        const studentFilterOptions =
+          dataMode === 'api'
+            ? [
+                { value: 'All', label: 'All' },
+                { value: 'active', label: 'Active' },
+                { value: 'inactive', label: 'Inactive' },
+              ]
+            : [
+                { value: 'All', label: 'All' },
+                { value: 'Paid', label: 'Paid' },
+                { value: 'Pending', label: 'Pending' },
+                { value: 'Overdue', label: 'Overdue' },
+              ];
+
+        const hasActiveClientFilter =
+          Boolean(normalizedQuery) || beltFilter !== 'All';
+
+        return (
+          <SectionCard
+            title={
+              dataMode === 'api' ? 'Karateka Registry' : 'Karateka Registry Preview'
+            }
+            subtitle={
+              dataMode === 'demo'
+                ? 'DEMO DATA · Isolated preview records (read-only)'
+                : hasActiveClientFilter
+                  ? `${rows.length} of ${students.length} loaded student records matched`
+                  : `${students.length} student records in current page`
+            }
+            noPadding
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                <SegmentedControl
+                  ariaLabel="Filter students"
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={studentFilterOptions}
+                />
+                <select
+                  aria-label="Filter students by belt rank"
+                  value={beltFilter}
+                  onChange={(e) => setBeltFilter(e.target.value)}
+                  className="h-9 max-w-[160px] rounded-lg border border-[#E7E5E0] bg-[#FBFBF9] px-2.5 text-[12.5px] font-medium text-[#20232B] focus:border-[#20232B] focus:bg-white focus:outline-none"
+                >
+                  <option value="All">All Belts</option>
+                  {availableBelts.map((belt) => (
+                    <option key={belt} value={belt}>
+                      {belt}
+                    </option>
+                  ))}
+                </select>
+                <div className="relative">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B8190]" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search name, roll no, mobile..."
+                    className="h-9 w-52 rounded-lg border border-[#E7E5E0] bg-[#FBFBF9] pl-9 pr-3 text-[13px] text-[#20232B] placeholder:text-[#7B8190] focus:border-[#20232B] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="button"
+                  disabled={!canManageStudents}
+                  title={
+                    canManageStudents
+                      ? 'Register a new student'
+                      : 'Sign in with Live API mode to register students'
+                  }
+                  onClick={() =>
+                    setStudentDrawer({
+                      open: true,
+                      mode: 'create',
+                      student: null,
+                    })
+                  }
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Register Student</span>
+                </button>
+              </div>
+            }
+          >
+            {rows.length === 0 ? (
+              <EmptyState
+                title={
+                  students.length === 0
+                    ? 'No students found in this scope'
+                    : 'No karatekas matched your filter'
+                }
+                description={
+                  students.length === 0
+                    ? 'Register a new karateka or switch the dojo and status filters.'
+                    : 'Adjust your search query, belt rank, or status filter.'
+                }
+                actionLabel={
+                  hasActiveClientFilter ||
+                  statusFilter !== 'All' ||
+                  selectedDojoId !== 'all'
+                    ? 'Reset filters'
+                    : canManageStudents
+                      ? 'Register Student'
+                      : undefined
+                }
+                onAction={
+                  hasActiveClientFilter ||
+                  statusFilter !== 'All' ||
+                  selectedDojoId !== 'all'
+                    ? () => {
+                        setSearchQuery('');
+                        setStatusFilter('All');
+                        setBeltFilter('All');
+                        if (selectedDojoId !== 'all') onSelectDojo('all');
+                      }
+                    : canManageStudents
+                      ? () =>
+                          setStudentDrawer({
+                            open: true,
+                            mode: 'create',
+                            student: null,
+                          })
+                      : undefined
+                }
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[860px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
+                      <th className="px-6 py-3">Karateka</th>
+                      <th className="px-4 py-3">Dojo</th>
+                      <th className="px-4 py-3">Current Rank</th>
+                      <th className="px-4 py-3">
+                        {dataMode === 'api'
+                          ? 'Fee Plan & Status'
+                          : 'Tuition Standing'}
+                      </th>
+                      <th className="px-4 py-3 text-right">
+                        {dataMode === 'api'
+                          ? 'Admission / Updated'
+                          : '30-Day Attendance'}
+                      </th>
+                      <th className="px-6 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFECE6] text-[13.5px]">
+                    {rows.map((student) => {
+                      const isInactive =
+                        student.apiStatus === 'inactive' ||
+                        (student.status ?? 'active').toLowerCase() ===
+                          'inactive';
+                      return (
+                        <tr
+                          key={student.id}
+                          className="transition-colors hover:bg-[#FBFBF9]"
+                        >
+                          <td className="px-6 py-3.5">
+                            <div className="flex items-center gap-3">
+                              {dataMode === 'api' && (
+                                <AuthenticatedApiImage
+                                  service={service}
+                                  mediaUrl={student.photoUrl}
+                                  alt={student.name}
+                                  fallbackText={student.name}
+                                  className="h-9 w-9 rounded-full"
+                                  refreshKey={mediaVersion}
+                                />
+                              )}
+                              <div>
+                                <p className="font-semibold text-[#20232B]">
+                                  {student.name}
+                                </p>
+                                <p className="text-[12px] text-[#7B8190] tabular-nums">
+                                  {student.rollNumber || student.memberId}
+                                  {student.batchClass
+                                    ? ` · ${student.batchClass}`
+                                    : ''}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3.5 text-[#555B6A]">
+                            {student.dojoName}
+                          </td>
+                          <td className="px-4 py-3.5">
+                            <BeltIndicator
+                              beltColor={student.beltColor}
+                              rankLabel={student.rankLabel}
+                            />
+                          </td>
+                          <td className="px-4 py-3.5 text-[13px]">
+                            {dataMode === 'api' ? (
+                              <div>
+                                <p className="font-medium text-[#20232B]">
+                                  {student.feePlan?.trim() || 'No fee plan'}
+                                </p>
+                                <p
+                                  className={`text-[12px] font-semibold ${
+                                    isInactive
+                                      ? 'text-[#7B8190]'
+                                      : 'text-[#1F7A4D]'
+                                  }`}
+                                >
+                                  {isInactive ? 'Inactive (Archived)' : 'Active'}
+                                </p>
+                              </div>
+                            ) : (
+                              <span
+                                className={`font-semibold ${
+                                  student.feeStatus === 'Paid'
+                                    ? 'text-[#1F7A4D]'
+                                    : student.feeStatus === 'Overdue'
+                                      ? 'text-[#C9212B]'
+                                      : 'text-[#B46312]'
+                                }`}
+                              >
+                                {student.feeStatus}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3.5 text-right text-[12.5px] text-[#7B8190] tabular-nums">
+                            {dataMode === 'api'
+                              ? student.lastSession
+                              : student.attendanceRate30d !== null
+                                ? `${student.attendanceRate30d}%`
+                                : '—'}
+                          </td>
+                          <td className="px-6 py-3.5 text-right">
+                            <div className="inline-flex items-center justify-end gap-3 whitespace-nowrap">
+                              <button
+                                type="button"
+                                disabled={!canManageStudents}
+                                title={
+                                  canManageStudents
+                                    ? `Edit ${student.name}`
+                                    : 'Read-only in Demo Mode'
+                                }
+                                onClick={() =>
+                                  setStudentDrawer({
+                                    open: true,
+                                    mode: 'edit',
+                                    student,
+                                  })
+                                }
+                                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#20232B] hover:text-[#C9212B] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                              >
+                                <Edit3 className="h-3.5 w-3.5" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={!canManageStudents}
+                                title={
+                                  canManageStudents
+                                    ? isInactive
+                                      ? `Reactivate ${student.name}`
+                                      : `Archive ${student.name}`
+                                    : 'Read-only in Demo Mode'
+                                }
+                                onClick={() => {
+                                  setStudentArchiveError(null);
+                                  setStudentArchiveTarget(student);
+                                }}
+                                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#555B6A] hover:text-[#971923] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                              >
+                                {isInactive ? (
+                                  <>
+                                    <RotateCcw className="h-3.5 w-3.5" />
+                                    <span>Reactivate</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Archive className="h-3.5 w-3.5" />
+                                    <span>Archive</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {renderPaginationFooter(
+              payload?.nextCursor ?? null,
+              dataMode === 'api'
+                ? 'Search and belt filters apply to currently loaded page (max 50 per page)'
+                : undefined,
+            )}
+          </SectionCard>
+        );
+      }
+
+      case 'instructors': {
+        const instructors = payload?.instructors ?? [];
+        return (
+          <SectionCard
+            title="Sensei & Senior Instructor Roster"
+            subtitle={`${instructors.length} credentialed instructors in current scope`}
+            noPadding
+            action={
+              dataMode === 'api' ? (
+                <SegmentedControl
+                  ariaLabel="Filter instructors by status"
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={[
+                    { value: 'All', label: 'All' },
+                    { value: 'active', label: 'Active' },
+                    { value: 'invited', label: 'Invited' },
+                    { value: 'disabled', label: 'Disabled' },
+                    { value: 'revoked', label: 'Revoked' },
+                  ]}
+                />
+              ) : undefined
+            }
+          >
+            {instructors.length === 0 ? (
+              <EmptyState
+                title="No instructor accounts found"
+                description="Instructor accounts assigned to this scope will appear here."
+                actionLabel={
+                  statusFilter !== 'All'
+                    ? 'Reset status filter'
+                    : selectedDojoId !== 'all'
+                      ? 'Show all dojos'
+                      : undefined
+                }
+                onAction={
+                  statusFilter !== 'All'
+                    ? () => setStatusFilter('All')
+                    : selectedDojoId !== 'all'
+                      ? () => onSelectDojo('all')
+                      : undefined
+                }
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[720px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
+                      <th className="px-6 py-3">Instructor</th>
+                      <th className="px-4 py-3">
+                        {dataMode === 'api' ? 'Role' : 'Dan Grade'}
+                      </th>
+                      <th className="px-4 py-3">
+                        {dataMode === 'api' ? 'Assigned Dojos' : 'Primary Dojo'}
+                      </th>
+                      <th className="px-4 py-3 text-right">Weekly Classes</th>
+                      <th className="px-4 py-3 text-right">Active Students</th>
+                      <th className="px-6 py-3 text-right">
+                        {dataMode === 'api' ? 'Account Status' : 'Certification'}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFECE6] text-[13.5px]">
+                    {instructors.map((inst) => (
+                      <tr
+                        key={inst.id}
+                        className="transition-colors hover:bg-[#FBFBF9]"
+                      >
+                        <td className="px-6 py-3.5">
+                          <p className="font-semibold text-[#20232B]">
+                            {inst.name}
+                          </p>
+                          <p className="text-[12px] text-[#7B8190]">
+                            {inst.designation}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3.5 text-[#20232B]">
+                          {inst.rank}
+                        </td>
+                        <td className="px-4 py-3.5 text-[#555B6A]">
+                          {inst.primaryDojoName}
+                        </td>
+                        <td className="px-4 py-3.5 text-right font-semibold text-[#20232B] tabular-nums">
+                          {inst.weeklyClasses !== null ? inst.weeklyClasses : '—'}
+                        </td>
+                        <td className="px-4 py-3.5 text-right text-[#20232B] tabular-nums">
+                          {inst.activeStudents !== null ? inst.activeStudents : '—'}
+                        </td>
+                        <td className="px-6 py-3.5 text-right text-[13px] font-semibold">
+                          <span
+                            className={
+                              inst.certificationStatus === 'Current' ||
+                              inst.certificationStatus === 'active'
+                                ? 'text-[#1F7A4D]'
+                                : inst.certificationStatus === 'disabled' ||
+                                    inst.certificationStatus === 'revoked'
+                                  ? 'text-[#C9212B]'
+                                  : 'text-[#B46312]'
+                            }
+                          >
+                            {inst.certificationStatus}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {renderPaginationFooter(payload?.nextCursor ?? null)}
+          </SectionCard>
+        );
+      }
+
+      case 'schedules': {
+        const schedules = payload?.schedules ?? [];
+        return (
+          <SectionCard
+            title="Class Timetable"
+            subtitle={`${schedules.length} upcoming sessions across ${selectedDojoName}`}
+            noPadding
+          >
+            {schedules.length === 0 ? (
+              <EmptyState
+                title="No class schedules found"
+                description="Class schedules created for this scope will appear here."
+                actionLabel={selectedDojoId !== 'all' ? 'Show all dojos' : undefined}
+                onAction={
+                  selectedDojoId !== 'all' ? () => onSelectDojo('all') : undefined
+                }
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[740px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
+                      <th className="px-6 py-3">Day &amp; Time</th>
+                      <th className="px-4 py-3">Class</th>
+                      <th className="px-4 py-3">Dojo</th>
+                      <th className="px-4 py-3">Lead Sensei</th>
+                      <th className="px-4 py-3">Belt Eligibility</th>
+                      <th className="px-6 py-3 text-right">Enrolled</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFECE6] text-[13.5px]">
+                    {schedules.map((cls) => (
+                      <tr
+                        key={cls.id}
+                        className="transition-colors hover:bg-[#FBFBF9]"
+                      >
+                        <td className="px-6 py-3.5 tabular-nums">
+                          <p className="font-semibold text-[#20232B]">
+                            {cls.startTime} – {cls.endTime}
+                          </p>
+                          <p className="text-[12px] text-[#7B8190]">
+                            {cls.dayBucket}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <p className="font-semibold text-[#20232B]">
+                            {cls.title}
+                          </p>
+                          <p className="text-[12px] text-[#7B8190]">
+                            {cls.discipline}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3.5 text-[#555B6A]">
+                          {cls.dojoName}
+                        </td>
+                        <td className="px-4 py-3.5 text-[#555B6A]">
+                          {cls.instructorName}
+                        </td>
+                        <td className="px-4 py-3.5 text-[#555B6A]">
+                          {cls.beltRange}
+                        </td>
+                        <td className="px-6 py-3.5 text-right font-semibold text-[#20232B] tabular-nums">
+                          {cls.capacity > 0
+                            ? `${cls.enrolled} / ${cls.capacity}`
+                            : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {renderPaginationFooter(payload?.nextCursor ?? null)}
+          </SectionCard>
+        );
+      }
+
+      case 'attendance': {
+        const attendance = payload?.attendance ?? [];
+        return (
+          <SectionCard
+            title="Daily Attendance Log"
+            subtitle={`Federation roll-call summary (${selectedDojoName})`}
+            noPadding
+          >
+            {attendance.length === 0 ? (
+              <EmptyState
+                title="No attendance sessions recorded"
+                description="Attendance sessions logged for this dojo scope will appear here."
+                actionLabel={selectedDojoId !== 'all' ? 'Show all dojos' : undefined}
+                onAction={
+                  selectedDojoId !== 'all' ? () => onSelectDojo('all') : undefined
+                }
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[600px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
+                      <th className="px-6 py-3">Date</th>
+                      <th className="px-4 py-3">Day</th>
+                      <th className="px-4 py-3 text-right">Checked In</th>
+                      <th className="px-4 py-3 text-right">Scheduled</th>
+                      <th className="px-6 py-3 text-right">Attendance Rate</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFECE6] text-[13.5px] tabular-nums">
+                    {[...attendance].reverse().map((row) => {
+                      const rate =
+                        row.scheduled > 0
+                          ? ((row.attended / row.scheduled) * 100).toFixed(1)
+                          : '0.0';
+                      return (
+                        <tr
+                          key={row.dateIso}
+                          className="transition-colors hover:bg-[#FBFBF9]"
+                        >
+                          <td className="px-6 py-3 font-semibold text-[#20232B]">
+                            {row.label}
+                            {row.isToday && (
+                              <span className="ml-2 text-[11.5px] font-semibold text-[#C9212B]">
+                                Today
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3 text-[#555B6A]">
+                            {row.shortDay || '—'}
+                          </td>
+                          <td className="px-4 py-3 text-right font-semibold text-[#20232B]">
+                            {row.attended}
+                          </td>
+                          <td className="px-4 py-3 text-right text-[#555B6A]">
+                            {row.scheduled}
+                          </td>
+                          <td className="px-6 py-3 text-right font-semibold text-[#20232B]">
+                            {rate}%
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {renderPaginationFooter(payload?.nextCursor ?? null)}
+          </SectionCard>
+        );
+      }
+
+      case 'fees': {
+        const feeLedger = payload?.feeLedger ?? [];
+        const snapshot = payload?.dashboardSnapshot;
+        const pageTotal = feeLedger.reduce((sum, item) => sum + item.amount, 0);
+        return (
+          <SectionCard
+            title={
+              dataMode === 'api'
+                ? 'Tuition & Payment Ledger'
+                : 'Tuition & Payment Ledger Preview'
+            }
+            subtitle={
+              dataMode === 'api'
+                ? `${formatCurrencyAmount(
+                    pageTotal,
+                    organisation.currencySymbol,
+                  )} on current page (${feeLedger.length} rows${
+                    snapshot?.metrics.apiCounts
+                      ? ` · ${formatIndianNumber(
+                          snapshot.metrics.apiCounts.payments,
+                        )} total recorded`
+                      : ''
+                  })`
+                : snapshot
+                  ? `${formatCurrencyAmount(
+                      snapshot.metrics.feeCollected,
+                      organisation.currencySymbol,
+                    )} collected${
+                      snapshot.metrics.feeExpected > 0
+                        ? ` of ${formatCurrencyAmount(
+                            snapshot.metrics.feeExpected,
+                            organisation.currencySymbol,
+                          )} (${snapshot.metrics.feeCollectionRate.toFixed(1)}%)`
+                        : ''
+                    }`
+                  : 'Recorded payments'
+            }
+            noPadding
+          >
+            {feeLedger.length === 0 ? (
+              <EmptyState
+                title="No payments recorded"
+                description="Tuition and fee receipts for this dojo scope will appear here."
+                actionLabel={selectedDojoId !== 'all' ? 'Show all dojos' : undefined}
+                onAction={
+                  selectedDojoId !== 'all' ? () => onSelectDojo('all') : undefined
+                }
+              />
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[740px] border-collapse text-left">
+                  <thead>
+                    <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
+                      <th className="px-6 py-3">Invoice</th>
+                      <th className="px-4 py-3">Karateka</th>
+                      <th className="px-4 py-3">Dojo</th>
+                      <th className="px-4 py-3">Plan</th>
+                      <th className="px-4 py-3 text-right">Amount</th>
+                      <th className="px-6 py-3 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EFECE6] text-[13.5px]">
+                    {feeLedger.map((item) => (
+                      <tr
+                        key={item.id}
+                        className="transition-colors hover:bg-[#FBFBF9]"
+                      >
+                        <td className="px-6 py-3.5 tabular-nums">
+                          <p className="font-semibold text-[#20232B]">
+                            {item.invoiceNo}
+                          </p>
+                          <p className="text-[12px] text-[#7B8190]">
+                            {item.dueDate}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3.5 text-[#20232B]">
+                          {item.studentName}
+                        </td>
+                        <td className="px-4 py-3.5 text-[#555B6A]">
+                          {item.dojoName}
+                        </td>
+                        <td className="px-4 py-3.5 text-[#555B6A]">
+                          {item.planName}
+                        </td>
+                        <td className="px-4 py-3.5 text-right font-semibold text-[#20232B] tabular-nums">
+                          {formatCurrencyAmount(
+                            item.amount,
+                            item.currencySymbol ?? organisation.currencySymbol,
+                          )}
+                        </td>
+                        <td className="px-6 py-3.5 text-right text-[13px] font-semibold">
+                          <span
+                            className={
+                              item.status === 'Settled'
+                                ? 'text-[#1F7A4D]'
+                                : item.status === 'Overdue'
+                                  ? 'text-[#C9212B]'
+                                  : 'text-[#B46312]'
+                            }
+                          >
+                            {item.status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {renderPaginationFooter(payload?.nextCursor ?? null)}
+          </SectionCard>
+        );
+      }
+
+      case 'grading':
+      case 'events': {
+        const filtered =
+          moduleId === 'grading'
+            ? (payload?.grading ?? [])
+            : (payload?.tournaments ?? []);
+
+        return (
+          <SectionCard
+            title={
+              moduleId === 'grading'
+                ? dataMode === 'api'
+                  ? 'Kyu & Dan Belt Promotions'
+                  : 'Scheduled Kyu & Dan Grading Panels'
+                : 'Federation Tournaments & Championships'
+            }
+            subtitle={`${filtered.length} ${
+              moduleId === 'grading' ? 'grading' : 'tournament'
+            } entries`}
+            noPadding
+            action={
+              dataMode === 'api' && moduleId === 'events' ? (
+                <SegmentedControl
+                  ariaLabel="Filter tournaments by status"
+                  value={statusFilter}
+                  onChange={setStatusFilter}
+                  options={[
+                    { value: 'All', label: 'All' },
+                    { value: 'upcoming', label: 'Upcoming' },
+                    { value: 'completed', label: 'Completed' },
+                  ]}
+                />
+              ) : undefined
+            }
+          >
+            {filtered.length === 0 ? (
+              <EmptyState
+                title={
+                  moduleId === 'events' && statusFilter !== 'All'
+                    ? 'No tournaments matched this status'
+                    : 'No scheduled entries for this dojo'
+                }
+                description="Expand the dojo selector or reset filters to view federation-wide records."
+                actionLabel={
+                  moduleId === 'events' && statusFilter !== 'All'
+                    ? 'Reset status filter'
+                    : 'Show all dojos'
+                }
+                onAction={() => {
+                  if (moduleId === 'events' && statusFilter !== 'All') {
+                    setStatusFilter('All');
+                  } else {
+                    onSelectDojo('all');
+                  }
+                }}
+              />
+            ) : (
+              <div className="divide-y divide-[#EFECE6]">
+                {filtered.map((evt) => (
+                  <div
+                    key={evt.id}
+                    className="flex flex-col justify-between gap-3 px-6 py-5 sm:flex-row sm:items-center"
+                  >
+                    <div className="flex items-start gap-3.5">
+                      {dataMode === 'api' && moduleId === 'events' && (
+                        <AuthenticatedApiImage
+                          service={service}
+                          mediaUrl={evt.posterUrl}
+                          alt={evt.title}
+                          fallbackText={evt.monthShort}
+                          className="h-12 w-12 rounded-lg"
+                        />
+                      )}
+                      <div>
+                        <p className="text-[12px] font-semibold text-[#C9212B] tabular-nums">
+                          {evt.dateLabel}
+                        </p>
+                        <h3 className="mt-1 text-[15px] font-bold text-[#20232B]">
+                          {evt.title}
+                        </h3>
+                        <p className="mt-1 text-[13px] text-[#555B6A]">
+                          {evt.venue} · {evt.chiefExaminerOrHost}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-left sm:text-right">
+                      <p className="text-[13.5px] font-semibold text-[#20232B] tabular-nums">
+                        {evt.participantsLabel}
+                      </p>
+                      <p className="mt-0.5 text-[12px] text-[#7B8190]">
+                        {evt.statusLabel}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {renderPaginationFooter(payload?.nextCursor ?? null)}
+          </SectionCard>
+        );
+      }
+
+      case 'announcements': {
+        const announcements = payload?.announcements ?? [];
+        return (
+          <SectionCard
+            title="Published Federation Announcements"
+            subtitle="Broadcasts synced with DojoFLOW mobile applications"
+            noPadding
+          >
+            {announcements.length === 0 ? (
+              <EmptyState
+                title="No announcements published"
+                description="Announcements published for this dojo scope will appear here."
+                actionLabel={selectedDojoId !== 'all' ? 'Show all dojos' : undefined}
+                onAction={
+                  selectedDojoId !== 'all' ? () => onSelectDojo('all') : undefined
+                }
+              />
+            ) : (
+              <div className="divide-y divide-[#EFECE6]">
+                {announcements.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col justify-between gap-2 px-6 py-4 sm:flex-row sm:items-center"
+                  >
+                    <div>
+                      <p className="text-[14px] font-semibold text-[#20232B]">
+                        {item.title}
+                      </p>
+                      <p className="mt-0.5 text-[12.5px] text-[#555B6A]">
+                        {item.dojoName} · Audience: {item.audience} · By{' '}
+                        {item.publishedBy}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-left sm:text-right tabular-nums">
+                      <p className="text-[12.5px] font-semibold text-[#20232B]">
+                        {item.readRate}
+                      </p>
+                      <p className="text-[11.5px] text-[#7B8190]">
+                        {item.publishedDate}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {renderPaginationFooter(payload?.nextCursor ?? null)}
+          </SectionCard>
+        );
+      }
+
+      case 'reports': {
+        const snapshot = payload?.dashboardSnapshot;
+        const reportData = payload?.report;
+        const columns = REPORT_COLUMNS[selectedReportType];
+        const summaryRows: {
+          type: ReportType;
+          name: string;
+          cadence: string;
+          metric: string;
+        }[] = [
+          {
+            type: 'students',
+            name: 'Students Report (students)',
+            cadence: 'Cursor-paginated students rows',
+            metric: snapshot
+              ? `${formatIndianNumber(snapshot.metrics.totalKaratekas)} total karatekas`
+              : '—',
+          },
+          {
+            type: 'attendance',
+            name: 'Attendance Report (attendance)',
+            cadence: 'Cursor-paginated attendance_sessions rows',
+            metric: snapshot?.metrics.apiCounts
+              ? `${formatIndianNumber(snapshot.metrics.apiCounts.attendance)} sessions`
+              : snapshot
+                ? `${snapshot.metrics.todayAttendanceRate.toFixed(1)}% latest session rate`
+                : '—',
+          },
+          {
+            type: 'fees',
+            name: 'Fees & Payments Report (fees)',
+            cadence: 'Cursor-paginated payments rows',
+            metric: snapshot?.metrics.apiCounts
+              ? `${formatIndianNumber(snapshot.metrics.apiCounts.payments)} payment records`
+              : snapshot
+                ? `${formatCurrencyAmount(
+                    snapshot.metrics.feeCollected,
+                    organisation.currencySymbol,
+                  )} recorded`
+                : '—',
+          },
+          {
+            type: 'grading',
+            name: 'Grading Promotions Report (grading)',
+            cadence: 'Cursor-paginated belt_promotions rows',
+            metric: snapshot?.metrics.apiCounts
+              ? `${formatIndianNumber(snapshot.metrics.apiCounts.grading)} promotion records`
+              : 'Kyu & Dan promotion records',
+          },
+          {
+            type: 'events',
+            name: 'Tournaments & Events Report (events)',
+            cadence: 'Cursor-paginated tournaments rows',
+            metric: snapshot?.metrics.apiCounts
+              ? `${formatIndianNumber(snapshot.metrics.apiCounts.tournaments)} tournament records`
+              : 'Federation & dojo events',
+          },
+        ];
+
+        return (
+          <div className="space-y-6">
+            <SectionCard
+              title="Executive Reports Directory"
+              subtitle="Aligned with the five implemented API report endpoints: students, attendance, fees, grading, events"
+              noPadding
+            >
+              <div className="divide-y divide-[#EFECE6]">
+                {summaryRows.map((report) => {
+                  const isActive =
+                    dataMode === 'api' && selectedReportType === report.type;
+                  return (
+                    <div
+                      key={report.type}
+                      className={`flex flex-col justify-between gap-2 px-6 py-4 sm:flex-row sm:items-center ${
+                        isActive ? 'bg-[#FDF3F3]/60' : ''
+                      }`}
+                    >
+                      <div>
+                        <p className="text-[14px] font-semibold text-[#20232B]">
+                          {report.name}
+                        </p>
+                        <p className="mt-0.5 text-[12.5px] text-[#7B8190]">
+                          {report.cadence}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <p className="text-[13px] font-semibold text-[#20232B] tabular-nums">
+                          {report.metric}
+                        </p>
+                        {dataMode === 'api' && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedReportType(report.type)}
+                            className={`text-[12.5px] font-semibold cursor-pointer ${
+                              isActive
+                                ? 'text-[#971923]'
+                                : 'text-[#C9212B] hover:text-[#971923]'
+                            }`}
+                          >
+                            {isActive ? 'Viewing' : 'Inspect'}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </SectionCard>
+
+            {dataMode === 'api' && (
+              <SectionCard
+                title={`Live Report Rows — ${selectedReportType}`}
+                subtitle={
+                  reportData
+                    ? `${reportData.items.length} records in current page · Generated ${reportData.generatedAt}`
+                    : 'Loading report rows from Management API'
+                }
+                noPadding
+                action={
+                  <SegmentedControl
+                    ariaLabel="Select API report type"
+                    value={selectedReportType}
+                    onChange={setSelectedReportType}
+                    options={REPORT_TYPE_OPTIONS}
+                  />
+                }
+              >
+                {!reportData || reportData.items.length === 0 ? (
+                  <EmptyState
+                    title={`No ${selectedReportType} report rows`}
+                    description="No records were returned for this report type and dojo scope."
+                    actionLabel={
+                      selectedDojoId !== 'all' ? 'Show all dojos' : undefined
+                    }
+                    onAction={
+                      selectedDojoId !== 'all'
+                        ? () => onSelectDojo('all')
+                        : undefined
+                    }
+                  />
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full min-w-[680px] border-collapse text-left">
+                      <thead>
+                        <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
+                          {columns.map((col) => (
+                            <th
+                              key={col.key}
+                              className="px-5 py-3 first:px-6 last:px-6"
+                            >
+                              {col.label}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#EFECE6] text-[13px]">
+                        {reportData.items.map((row) => (
+                          <tr
+                            key={row.id}
+                            className="transition-colors hover:bg-[#FBFBF9]"
+                          >
+                            {columns.map((col) => (
+                              <td
+                                key={col.key}
+                                className="px-5 py-3 first:px-6 first:font-semibold first:text-[#20232B] last:px-6 text-[#555B6A] tabular-nums"
+                              >
+                                {formatReportCellValue(
+                                  col.key,
+                                  row[col.key],
+                                  organisation.currencySymbol,
+                                )}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+                {renderPaginationFooter(payload?.nextCursor ?? null)}
+              </SectionCard>
+            )}
+          </div>
+        );
+      }
+
+      case 'settings':
+        return (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <SectionCard
+              title="Organisation Profile"
+              subtitle="Federation identity synchronised with DojoFLOW mobile"
+              action={
+                <button
+                  type="button"
+                  disabled={!canManageLiveRecords}
+                  title={
+                    canManageLiveRecords
+                      ? 'Edit organisation profile and emblem'
+                      : 'Sign in with Live API mode to edit organisation profile'
+                  }
+                  onClick={() => setOrgDrawerOpen(true)}
+                  className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-3 text-[12px] font-semibold text-[#20232B] hover:border-[#20232B] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
+                >
+                  <Edit3 className="h-3.5 w-3.5" />
+                  <span>Edit Profile</span>
+                </button>
+              }
+            >
+              {dataMode === 'api' && (
+                <div className="mb-4 flex items-center gap-3.5 border-b border-[#EFECE6] pb-4">
+                  <AuthenticatedApiImage
+                    service={service}
+                    mediaUrl={organisation.logoUrl}
+                    alt={`${organisation.name} logo`}
+                    fallbackText={organisation.shortName || organisation.name}
+                    className="h-12 w-12 rounded-xl"
+                    refreshKey={mediaVersion}
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-[14.5px] font-bold text-[#20232B]">
+                      {organisation.name}
+                    </p>
+                    <p className="text-[12px] text-[#7B8190]">
+                      {organisation.shortName} · {organisation.style}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <dl className="divide-y divide-[#EFECE6] text-[13.5px]">
+                <div className="flex justify-between gap-4 py-3 first:pt-0">
+                  <dt className="text-[#7B8190]">Organisation Name</dt>
+                  <dd className="text-right font-semibold text-[#20232B]">
+                    {organisation.name}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-[#7B8190]">Martial Arts Style</dt>
+                  <dd className="text-right font-semibold text-[#20232B]">
+                    {organisation.style}
+                  </dd>
+                </div>
+                {organisation.topSenseiName && (
+                  <div className="flex justify-between gap-4 py-3">
+                    <dt className="text-[#7B8190]">Top Sensei</dt>
+                    <dd className="text-right font-semibold text-[#20232B]">
+                      {organisation.topSenseiName}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-[#7B8190]">Founded</dt>
+                  <dd className="text-right font-semibold text-[#20232B] tabular-nums">
+                    {organisation.foundedYear}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-[#7B8190]">Headquarters</dt>
+                  <dd className="text-right font-semibold text-[#20232B]">
+                    {organisation.headquarters}
+                  </dd>
+                </div>
+                {(organisation.contactEmail || organisation.contactPhone) && (
+                  <div className="flex justify-between gap-4 py-3">
+                    <dt className="text-[#7B8190]">Contact</dt>
+                    <dd className="text-right font-medium text-[#20232B]">
+                      {[organisation.contactEmail, organisation.contactPhone]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </dd>
+                  </div>
+                )}
+                {organisation.affiliation && (
+                  <div className="flex justify-between gap-4 py-3">
+                    <dt className="text-[#7B8190]">Affiliation</dt>
+                    <dd className="text-right font-medium text-[#20232B]">
+                      {organisation.affiliation}
+                    </dd>
+                  </div>
+                )}
+                <div className="flex justify-between gap-4 py-3 last:pb-0">
+                  <dt className="text-[#7B8190]">Billing Currency</dt>
+                  <dd className="text-right font-semibold text-[#20232B]">
+                    {organisation.currencyCode} ({organisation.currencySymbol})
+                  </dd>
+                </div>
+              </dl>
+            </SectionCard>
+
+            <SectionCard
+              title="Web Administration Access Policy"
+              subtitle="Role governance &amp; backend connection status"
+            >
+              <dl className="divide-y divide-[#EFECE6] text-[13.5px]">
+                <div className="flex justify-between gap-4 py-3 first:pt-0">
+                  <dt className="text-[#7B8190]">Authorised Web Roles</dt>
+                  <dd className="text-right font-semibold text-[#20232B]">
+                    Founder, Top Sensei
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-[#7B8190]">Active Perspective</dt>
+                  <dd className="text-right font-semibold text-[#971923]">
+                    {currentAdmin.role} · {currentAdmin.name}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-[#7B8190]">Active Data Mode</dt>
+                  <dd className="text-right font-semibold text-[#20232B]">
+                    {dataMode === 'api'
+                      ? 'HTTPS Management API (Live)'
+                      : 'DEMO DATA (Isolated Preview)'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-[#7B8190]">Firebase Project</dt>
+                  <dd className="text-right font-medium text-[#20232B] tabular-nums">
+                    {runtimeConfig.firebase.projectId || 'Not configured'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-[#7B8190]">Management API URL</dt>
+                  <dd className="max-w-[260px] truncate text-right font-medium text-[#20232B]" title={runtimeConfig.apiBaseUrl || 'Not configured'}>
+                    {runtimeConfig.apiBaseUrl || 'Not configured'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-[#7B8190]">Authentication Status</dt>
+                  <dd className="text-right font-medium text-[#555B6A]">
+                    {dataMode === 'api'
+                      ? 'Signed in via Google (Firebase Auth)'
+                      : runtimeConfig.isLiveModeReady
+                        ? 'Ready for Google Sign-In'
+                        : runtimeConfig.firebase.isConfigured
+                          ? 'Firebase Auth Ready (API URL pending)'
+                          : 'Pending Firebase Web Config'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3 last:pb-0">
+                  <dt className="text-[#7B8190]">App Check</dt>
+                  <dd className="text-right font-medium text-[#555B6A]">
+                    {runtimeConfig.appCheck.isConfigured
+                      ? runtimeConfig.appCheck.enforce
+                        ? 'Configured (Enforced)'
+                        : 'Configured (Enforcement Off)'
+                      : 'Optional (Enforcement Off)'}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-5 border-t border-[#EFECE6] pt-4">
+                {dataMode === 'api' && onSignOut ? (
+                  <button
+                    type="button"
+                    onClick={onSignOut}
+                    className="inline-flex h-9 items-center rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-4 text-[12.5px] font-semibold text-[#971923] hover:border-[#C9212B] transition-colors cursor-pointer"
+                  >
+                    Sign out of live session
+                  </button>
+                ) : (
+                  onOpenLiveSignIn && (
+                    <button
+                      type="button"
+                      onClick={onOpenLiveSignIn}
+                      className="inline-flex h-9 items-center rounded-lg bg-[#20232B] px-4 text-[12.5px] font-semibold text-white hover:bg-[#2F3340] transition-colors cursor-pointer"
+                    >
+                      Open Live Admin Sign-In
+                    </button>
+                  )
+                )}
+              </div>
+            </SectionCard>
+          </div>
+        );
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Module Page Header */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="min-w-0">
+          <button
+            type="button"
+            onClick={onBackToDashboard}
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#555B6A] hover:text-[#C9212B] transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Dashboard</span>
+          </button>
+
+          <h1 className="mt-2 text-[24px] font-bold tracking-[-0.025em] text-[#20232B]">
+            {meta.label}
+          </h1>
+          <p className="mt-1 text-[13.5px] text-[#555B6A]">{meta.description}</p>
+        </div>
+
+        <p className="shrink-0 text-[12.5px] font-medium text-[#7B8190]">
+          <span>Scope: {selectedDojoName}</span>
+          <span aria-hidden="true"> · </span>
+          <span className={dataMode === 'demo' ? 'font-semibold text-[#971923]' : ''}>
+            {dataMode === 'api' ? 'HTTPS Management API' : 'DEMO DATA'}
+          </span>
+        </p>
+      </div>
+
+      <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
+
+      {renderModuleBody()}
+
+      {/* Milestone 1 Slide-Over Drawers & Lifecycle Confirmation Dialog */}
+      {moduleId === 'settings' && canManageLiveRecords && (
+        <OrganisationSettingsDrawer
+          open={orgDrawerOpen}
+          service={service}
+          orgId={activeOrgId}
+          organisation={organisation}
+          mediaVersion={mediaVersion}
+          onClose={() => setOrgDrawerOpen(false)}
+          onSaved={async (message) => {
+            await onDataMutated?.();
+            showSuccessToast(message);
+          }}
+          onLogoUploaded={async () => {
+            await onDataMutated?.({ mediaChanged: true });
+            showSuccessToast('Organisation logo updated.');
+          }}
+        />
+      )}
+
+      {moduleId === 'dojos' && canManageLiveRecords && (
+        <>
+          <DojoFormDrawer
+            open={dojoDrawer.open}
+            mode={dojoDrawer.mode}
+            dojo={dojoDrawer.dojo}
+            service={service}
+            orgId={activeOrgId}
+            currencySymbol={organisation.currencySymbol}
+            mediaVersion={mediaVersion}
+            onClose={() =>
+              setDojoDrawer((prev) => ({ ...prev, open: false }))
+            }
+            onSaved={async (message) => {
+              await onDataMutated?.();
+              showSuccessToast(message);
+            }}
+            onLogoUploaded={async () => {
+              await onDataMutated?.({ mediaChanged: true });
+              showSuccessToast('Dojo logo updated.');
+            }}
+          />
+
+          <ConfirmDialog
+            open={archiveTarget !== null}
+            title={
+              archiveTarget &&
+              (archiveTarget.apiStatus === 'inactive' ||
+                archiveTarget.status === 'Inactive')
+                ? `Reactivate "${archiveTarget.name}"?`
+                : `Archive "${archiveTarget?.name ?? 'Dojo'}"?`
+            }
+            description={
+              archiveTarget &&
+              (archiveTarget.apiStatus === 'inactive' ||
+                archiveTarget.status === 'Inactive')
+                ? 'This branch will be restored to Active (Operating) status across web and mobile.'
+                : 'This marks the branch as Inactive (Archived) without deleting any linked students, attendance logs, payments, or belt promotions.'
+            }
+            note="Permanent dojo deletion is intentionally disabled until backend dependency checks are verified."
+            confirmLabel={
+              archiveTarget &&
+              (archiveTarget.apiStatus === 'inactive' ||
+                archiveTarget.status === 'Inactive')
+                ? 'Reactivate Dojo'
+                : 'Archive Dojo'
+            }
+            tone={
+              archiveTarget &&
+              (archiveTarget.apiStatus === 'inactive' ||
+                archiveTarget.status === 'Inactive')
+                ? 'neutral'
+                : 'danger'
+            }
+            submitting={archiveSubmitting}
+            error={archiveError}
+            onConfirm={handleConfirmDojoStatusToggle}
+            onCancel={() => {
+              if (!archiveSubmitting) {
+                setArchiveError(null);
+                setArchiveTarget(null);
+              }
+            }}
+          />
+        </>
+      )}
+      {/* Milestone 2 Student Slide-Over Drawer & Archive/Reactivate Modal */}
+      {moduleId === 'students' && canManageStudents && (
+        <>
+          <StudentFormDrawer
+            open={studentDrawer.open}
+            mode={studentDrawer.mode}
+            student={studentDrawer.student}
+            dojos={dojos}
+            selectedDojoId={selectedDojoId}
+            loadedStudents={moduleState.data?.students ?? []}
+            service={service}
+            orgId={activeOrgId}
+            currencySymbol={organisation.currencySymbol}
+            mediaVersion={mediaVersion}
+            onClose={() =>
+              setStudentDrawer((prev) => ({ ...prev, open: false }))
+            }
+            onSaved={async (message, options) => {
+              await onDataMutated?.();
+              moduleState.retry();
+              showSuccessToast(message, options?.detail);
+              if (options?.openEditStudent) {
+                setStudentDrawer({
+                  open: true,
+                  mode: 'edit',
+                  student: options.openEditStudent,
+                });
+              }
+            }}
+            onPhotoUploaded={async () => {
+              await onDataMutated?.({ mediaChanged: true });
+              moduleState.retry();
+              showSuccessToast('Student photo updated.');
+            }}
+          />
+
+          <StudentArchiveDialog
+            student={studentArchiveTarget}
+            submitting={studentArchiveSubmitting}
+            error={studentArchiveError}
+            onConfirm={handleConfirmStudentStatusToggle}
+            onCancel={() => {
+              if (!studentArchiveSubmitting) {
+                setStudentArchiveError(null);
+                setStudentArchiveTarget(null);
+              }
+            }}
+          />
+        </>
+      )}
+    </div>
+  );
+};
