@@ -62,6 +62,14 @@ import {
   DashboardSnapshot,
   NotificationItem,
 } from '../types/viewModels';
+import {
+  fetchAllAttendanceSessions,
+  fetchAllSchedules,
+} from '../utils/attendanceLookup';
+import {
+  BACKEND_SUPPORTED_CURRENCIES,
+  isBackendSupportedCurrency,
+} from '../utils/validation';
 import { DojoFlowApiError, DojoFlowHttpClient } from './httpClient';
 import {
   DojoFlowDataService,
@@ -1140,6 +1148,18 @@ export function createHttpsApiServiceProvider(
         });
       }
 
+      if (
+        sanitized.currency !== undefined &&
+        !isBackendSupportedCurrency(String(sanitized.currency))
+      ) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: `Currency "${sanitized.currency}" is not supported by the Management API (supported: ${BACKEND_SUPPORTED_CURRENCIES.join(', ')}).`,
+          retryable: false,
+        });
+      }
+
       const response = await endpoints.updateOrganization(
         resolvedOrgId,
         sanitized,
@@ -1522,6 +1542,654 @@ export function createHttpsApiServiceProvider(
         dojoNames,
         httpClient.getBaseUrl(),
       );
+    },
+
+    /* ---------------------------------------------------------------------- */
+    /* Android Form Parity Live Operations                                    */
+    /* ---------------------------------------------------------------------- */
+
+    async getAllStudentsInScope(
+      selectedDojoId: string,
+      orgId: string,
+      options?: {
+        status?: 'active' | 'inactive';
+        maxRecords?: number;
+        signal?: AbortSignal;
+      },
+    ) {
+      const resolvedOrgId = await resolveOrgId(orgId, options?.signal);
+      const maxRecords = options?.maxRecords ?? 500;
+      const dojoNames = await getDojoNameLookup(resolvedOrgId, options?.signal);
+      const collected: StudentDto[] = [];
+      const seenIds = new Set<string>();
+      const seenCursors = new Set<string>();
+      let cursor: string | undefined = undefined;
+
+      for (let pageIndex = 0; pageIndex < 20; pageIndex += 1) {
+        const page = await endpoints.listStudents(
+          resolvedOrgId,
+          {
+            limit: 100,
+            dojoId:
+              selectedDojoId && selectedDojoId !== 'all'
+                ? selectedDojoId
+                : undefined,
+            status: options?.status,
+            cursor,
+          },
+          options?.signal,
+        );
+        for (const student of page.items) {
+          if (!seenIds.has(student.id)) {
+            seenIds.add(student.id);
+            collected.push(student);
+            if (collected.length >= maxRecords) break;
+          }
+        }
+        if (collected.length >= maxRecords) break;
+        const next = page.nextCursor?.trim() || '';
+        if (!next || seenCursors.has(next)) break;
+        seenCursors.add(next);
+        cursor = next;
+      }
+
+      return collected.map((dto) =>
+        mapStudentDtoToViewModel(dto, dojoNames, httpClient.getBaseUrl()),
+      );
+    },
+
+    async createTournament(
+      orgId: string,
+      payload: CreateTournamentRequest,
+      idempotencyKey: string,
+      signal?: AbortSignal,
+    ) {
+      const resolvedOrgId = await resolveOrgId(orgId, signal);
+      const trimmedName = payload.name?.trim() ?? '';
+      const trimmedDate = payload.date?.trim() ?? '';
+      if (!trimmedName) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'Championship / Tournament Title is required.',
+          retryable: false,
+        });
+      }
+      if (!trimmedDate) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'Event Date is required.',
+          retryable: false,
+        });
+      }
+
+      const allowedKeys: ReadonlyArray<keyof CreateTournamentRequest> = [
+        'name',
+        'date',
+        'dojoId',
+        'venue',
+        'organizer',
+        'registrationDeadline',
+        'description',
+        'status',
+      ];
+      const sanitizedRecord: Record<string, unknown> = {
+        name: trimmedName,
+        date: trimmedDate,
+      };
+      for (const key of allowedKeys) {
+        if (key === 'name' || key === 'date') continue;
+        const value = payload[key];
+        if (value !== undefined && value !== null) {
+          sanitizedRecord[key] = value;
+        }
+      }
+
+      const [response, dojoNames] = await Promise.all([
+        endpoints.createTournament(
+          resolvedOrgId,
+          sanitizedRecord as unknown as CreateTournamentRequest,
+          idempotencyKey,
+          signal,
+        ),
+        getDojoNameLookup(resolvedOrgId, signal),
+      ]);
+
+      return {
+        item: mapTournamentDtoToViewModel(
+          response.item,
+          dojoNames,
+          httpClient.getBaseUrl(),
+        ),
+        replayed: Boolean(response.replayed),
+      };
+    },
+
+    async updateTournament(
+      orgId: string,
+      tournamentId: string,
+      payload: UpdateTournamentRequest,
+      signal?: AbortSignal,
+    ) {
+      const resolvedOrgId = await resolveOrgId(orgId, signal);
+      const trimmedId = tournamentId?.trim();
+      if (!trimmedId) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'A valid tournament ID is required.',
+          retryable: false,
+        });
+      }
+
+      const allowedKeys: ReadonlyArray<keyof UpdateTournamentRequest> = [
+        'name',
+        'date',
+        'dojoId',
+        'venue',
+        'organizer',
+        'registrationDeadline',
+        'description',
+        'status',
+      ];
+      const sanitizedRecord: Record<string, unknown> = {};
+      for (const key of allowedKeys) {
+        const value = payload[key];
+        if (value !== undefined && value !== null) {
+          sanitizedRecord[key] = value;
+        }
+      }
+      if (Object.keys(sanitizedRecord).length === 0) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'No tournament changes were provided to update.',
+          retryable: false,
+        });
+      }
+
+      const [response, dojoNames] = await Promise.all([
+        endpoints.updateTournament(
+          resolvedOrgId,
+          trimmedId,
+          sanitizedRecord as UpdateTournamentRequest,
+          signal,
+        ),
+        getDojoNameLookup(resolvedOrgId, signal),
+      ]);
+
+      return mapTournamentDtoToViewModel(
+        response.item,
+        dojoNames,
+        httpClient.getBaseUrl(),
+      );
+    },
+
+    async createSchedule(
+      orgId: string,
+      payload: CreateScheduleRequest,
+      idempotencyKey: string,
+      signal?: AbortSignal,
+    ) {
+      const resolvedOrgId = await resolveOrgId(orgId, signal);
+      const trimmedDojoId = payload.dojoId?.trim() ?? '';
+      const trimmedTitle = payload.title?.trim() ?? '';
+      const trimmedStart = payload.startTime?.trim() ?? '';
+      const trimmedEnd = payload.endTime?.trim() ?? '';
+
+      if (!trimmedDojoId || !trimmedTitle || !trimmedStart || !trimmedEnd) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message:
+            'Dojo, class name, start time, and end time are required to create a schedule.',
+          retryable: false,
+        });
+      }
+
+      const allowedKeys: ReadonlyArray<keyof CreateScheduleRequest> = [
+        'dojoId',
+        'title',
+        'startTime',
+        'endTime',
+        'instructorUid',
+        'instructorName',
+        'description',
+        'startDate',
+        'daysOfWeek',
+        'recurrenceType',
+        'instructions',
+        'entriesJson',
+        'uniform',
+        'itemsToBring',
+        'specialNotice',
+        'announcementText',
+      ];
+      const sanitizedRecord: Record<string, unknown> = {
+        dojoId: trimmedDojoId,
+        title: trimmedTitle,
+        startTime: trimmedStart,
+        endTime: trimmedEnd,
+      };
+      for (const key of allowedKeys) {
+        if (
+          key === 'dojoId' ||
+          key === 'title' ||
+          key === 'startTime' ||
+          key === 'endTime'
+        ) {
+          continue;
+        }
+        const value = payload[key];
+        if (value !== undefined && value !== null) {
+          sanitizedRecord[key] = value;
+        }
+      }
+
+      const [response, dojoNames] = await Promise.all([
+        endpoints.createSchedule(
+          resolvedOrgId,
+          sanitizedRecord as unknown as CreateScheduleRequest,
+          idempotencyKey,
+          signal,
+        ),
+        getDojoNameLookup(resolvedOrgId, signal),
+      ]);
+
+      return {
+        item: mapScheduleDtoToViewModel(response.item, dojoNames),
+        replayed: Boolean(response.replayed),
+      };
+    },
+
+    async updateSchedule(
+      orgId: string,
+      scheduleId: string,
+      payload: UpdateScheduleRequest,
+      signal?: AbortSignal,
+    ) {
+      const resolvedOrgId = await resolveOrgId(orgId, signal);
+      const trimmedId = scheduleId?.trim();
+      if (!trimmedId) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'A valid schedule ID is required.',
+          retryable: false,
+        });
+      }
+
+      const allowedKeys: ReadonlyArray<keyof UpdateScheduleRequest> = [
+        'dojoId',
+        'title',
+        'startTime',
+        'endTime',
+        'instructorUid',
+        'instructorName',
+        'description',
+        'startDate',
+        'daysOfWeek',
+        'recurrenceType',
+        'instructions',
+        'entriesJson',
+        'uniform',
+        'itemsToBring',
+        'specialNotice',
+        'announcementText',
+      ];
+      const sanitizedRecord: Record<string, unknown> = {};
+      for (const key of allowedKeys) {
+        const value = payload[key];
+        if (value !== undefined && value !== null) {
+          sanitizedRecord[key] = value;
+        }
+      }
+      if (Object.keys(sanitizedRecord).length === 0) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'No schedule changes were provided to update.',
+          retryable: false,
+        });
+      }
+
+      const [response, dojoNames] = await Promise.all([
+        endpoints.updateSchedule(
+          resolvedOrgId,
+          trimmedId,
+          sanitizedRecord as UpdateScheduleRequest,
+          signal,
+        ),
+        getDojoNameLookup(resolvedOrgId, signal),
+      ]);
+
+      return mapScheduleDtoToViewModel(response.item, dojoNames);
+    },
+
+    async createAnnouncement(
+      orgId: string,
+      payload: CreateAnnouncementRequest,
+      idempotencyKey: string,
+      signal?: AbortSignal,
+    ) {
+      const resolvedOrgId = await resolveOrgId(orgId, signal);
+      const trimmedDojoId = payload.dojoId?.trim() ?? '';
+      const trimmedMessage = payload.message?.trim() ?? '';
+
+      if (!trimmedDojoId) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'A dojo branch must be selected to publish a class notice.',
+          retryable: false,
+        });
+      }
+      if (!trimmedMessage) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'Announcement message is required.',
+          retryable: false,
+        });
+      }
+
+      const allowedKeys: ReadonlyArray<keyof CreateAnnouncementRequest> = [
+        'dojoId',
+        'message',
+        'scheduleId',
+        'title',
+        'targetAudience',
+      ];
+      const sanitizedRecord: Record<string, unknown> = {
+        dojoId: trimmedDojoId,
+        message: trimmedMessage,
+      };
+      for (const key of allowedKeys) {
+        if (key === 'dojoId' || key === 'message') continue;
+        const value = payload[key];
+        if (value !== undefined && value !== null) {
+          sanitizedRecord[key] = value;
+        }
+      }
+
+      const [response, dojoNames] = await Promise.all([
+        endpoints.createAnnouncement(
+          resolvedOrgId,
+          sanitizedRecord as unknown as CreateAnnouncementRequest,
+          idempotencyKey,
+          signal,
+        ),
+        getDojoNameLookup(resolvedOrgId, signal),
+      ]);
+
+      return {
+        item: mapAnnouncementDtoToViewModel(response.item, dojoNames),
+        replayed: Boolean(response.replayed),
+      };
+    },
+
+    async getAllSchedulesInScope(
+      selectedDojoId: string,
+      orgId: string,
+      options?: { signal?: AbortSignal },
+    ) {
+      const resolvedOrgId = await resolveOrgId(orgId, options?.signal);
+      const dojoNames = await getDojoNameLookup(resolvedOrgId, options?.signal);
+      const result = await fetchAllSchedules(
+        async (cursor, limit) => {
+          const page = await endpoints.listSchedules(
+            resolvedOrgId,
+            buildListQuery(selectedDojoId, {
+              cursor,
+              limit,
+              signal: options?.signal,
+            }),
+            options?.signal,
+          );
+          return {
+            items: page.items.map((dto) =>
+              mapScheduleDtoToViewModel(dto, dojoNames),
+            ),
+            nextCursor: page.nextCursor,
+          };
+        },
+        { pageSize: 100, signal: options?.signal },
+      );
+      return {
+        items: result.items,
+        complete: result.complete,
+      };
+    },
+
+    async getAttendanceSessions(
+      selectedDojoId: string,
+      orgId: string,
+      options?: ServiceRequestOptions,
+    ) {
+      const resolvedOrgId = await resolveOrgId(orgId, options?.signal);
+      const page = await endpoints.listAttendance(
+        resolvedOrgId,
+        buildListQuery(selectedDojoId, {
+          ...options,
+          limit: options?.limit ?? 100,
+        }),
+        options?.signal,
+      );
+      return {
+        items: page.items,
+        nextCursor: page.nextCursor,
+      };
+    },
+
+    async getAllAttendanceSessionsInScope(
+      selectedDojoId: string,
+      orgId: string,
+      options?: { signal?: AbortSignal },
+    ) {
+      const resolvedOrgId = await resolveOrgId(orgId, options?.signal);
+      const result = await fetchAllAttendanceSessions(
+        async (cursor, limit) => {
+          const page = await endpoints.listAttendance(
+            resolvedOrgId,
+            buildListQuery(selectedDojoId, {
+              cursor,
+              limit,
+              signal: options?.signal,
+            }),
+            options?.signal,
+          );
+          return {
+            items: page.items,
+            nextCursor: page.nextCursor,
+          };
+        },
+        { pageSize: 100, signal: options?.signal },
+      );
+      return {
+        items: result.items,
+        complete: result.complete,
+      };
+    },
+
+    async createAttendance(
+      orgId: string,
+      payload: CreateAttendanceRequest,
+      idempotencyKey: string,
+      signal?: AbortSignal,
+    ) {
+      const resolvedOrgId = await resolveOrgId(orgId, signal);
+      const trimmedDojoId = payload.dojoId?.trim() ?? '';
+      const trimmedDate = payload.date?.trim() ?? '';
+      if (!trimmedDojoId || !trimmedDate) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'Dojo and session date are required to record attendance.',
+          retryable: false,
+        });
+      }
+
+      const allowedKeys: ReadonlyArray<keyof CreateAttendanceRequest> = [
+        'dojoId',
+        'date',
+        'classId',
+        'sessionTime',
+        'title',
+        'instructorName',
+        'presentStudentIds',
+        'absentStudentIds',
+        'unmarkedStudentIds',
+        'totalStudents',
+      ];
+      const sanitizedRecord: Record<string, unknown> = {
+        dojoId: trimmedDojoId,
+        date: trimmedDate,
+      };
+      for (const key of allowedKeys) {
+        if (key === 'dojoId' || key === 'date') continue;
+        const value = payload[key];
+        if (value !== undefined && value !== null) {
+          sanitizedRecord[key] = value;
+        }
+      }
+
+      const response = await endpoints.createAttendance(
+        resolvedOrgId,
+        sanitizedRecord as unknown as CreateAttendanceRequest,
+        idempotencyKey,
+        signal,
+      );
+
+      return {
+        item: response.item,
+        replayed: Boolean(response.replayed),
+      };
+    },
+
+    async updateAttendance(
+      orgId: string,
+      sessionId: string,
+      payload: UpdateAttendanceRequest,
+      signal?: AbortSignal,
+    ) {
+      const resolvedOrgId = await resolveOrgId(orgId, signal);
+      const trimmedId = sessionId?.trim();
+      if (!trimmedId) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'A valid attendance session ID is required.',
+          retryable: false,
+        });
+      }
+
+      const allowedKeys: ReadonlyArray<keyof UpdateAttendanceRequest> = [
+        'dojoId',
+        'date',
+        'classId',
+        'sessionTime',
+        'title',
+        'instructorName',
+        'presentStudentIds',
+        'absentStudentIds',
+        'unmarkedStudentIds',
+        'totalStudents',
+      ];
+      const sanitizedRecord: Record<string, unknown> = {};
+      for (const key of allowedKeys) {
+        const value = payload[key];
+        if (value !== undefined && value !== null) {
+          sanitizedRecord[key] = value;
+        }
+      }
+      if (Object.keys(sanitizedRecord).length === 0) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'No attendance changes were provided to update.',
+          retryable: false,
+        });
+      }
+
+      const response = await endpoints.updateAttendance(
+        resolvedOrgId,
+        trimmedId,
+        sanitizedRecord as UpdateAttendanceRequest,
+        signal,
+      );
+      return response.item;
+    },
+
+    async createPayment(
+      orgId: string,
+      payload: CreatePaymentRequest,
+      idempotencyKey: string,
+      signal?: AbortSignal,
+    ) {
+      const resolvedOrgId = await resolveOrgId(orgId, signal);
+      const trimmedDojoId = payload.dojoId?.trim() ?? '';
+      const trimmedStudentId = payload.studentId?.trim() ?? '';
+      const amount = payload.amount;
+
+      if (!trimmedDojoId || !trimmedStudentId) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'Student and dojo are required to record a payment.',
+          retryable: false,
+        });
+      }
+      if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
+        throw new DojoFlowApiError({
+          status: 422,
+          code: 'VALIDATION_ERROR',
+          message: 'Payment amount must be greater than zero.',
+          retryable: false,
+        });
+      }
+
+      const allowedKeys: ReadonlyArray<keyof CreatePaymentRequest> = [
+        'dojoId',
+        'studentId',
+        'amount',
+        'studentName',
+        'paymentMethod',
+        'feePeriod',
+        'receiptNumber',
+        'paymentDate',
+        'notes',
+        'currency',
+      ];
+      const sanitizedRecord: Record<string, unknown> = {
+        dojoId: trimmedDojoId,
+        studentId: trimmedStudentId,
+        amount,
+      };
+      for (const key of allowedKeys) {
+        if (key === 'dojoId' || key === 'studentId' || key === 'amount') {
+          continue;
+        }
+        const value = payload[key];
+        if (value !== undefined && value !== null) {
+          sanitizedRecord[key] = value;
+        }
+      }
+
+      const [response, dojoNames] = await Promise.all([
+        endpoints.createPayment(
+          resolvedOrgId,
+          sanitizedRecord as unknown as CreatePaymentRequest,
+          idempotencyKey,
+          signal,
+        ),
+        getDojoNameLookup(resolvedOrgId, signal),
+      ]);
+
+      return {
+        item: mapPaymentDtoToViewModel(response.item, dojoNames),
+        replayed: Boolean(response.replayed),
+      };
     },
   };
 }

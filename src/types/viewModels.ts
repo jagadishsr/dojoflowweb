@@ -1,8 +1,10 @@
 import {
   ApiAdminRole,
+  ClassScheduleDto,
   DashboardCountsDto,
   DojoStatus,
   StudentStatus,
+  TournamentDto,
   UpdateOrganizationRequest,
   UpdateStudentRequest,
 } from './api';
@@ -135,6 +137,7 @@ export interface ClassSession {
   enrolled: number;
   capacity: number;
   status: 'Scheduled' | 'In Progress' | 'Check-in Open';
+  rawSchedule?: ClassScheduleDto;
 }
 
 export interface GradingOrTournamentEvent {
@@ -152,6 +155,7 @@ export interface GradingOrTournamentEvent {
   statusLabel: string;
   highlightNote: string;
   posterUrl?: string;
+  rawTournament?: TournamentDto;
 }
 
 export interface ActivityItem {

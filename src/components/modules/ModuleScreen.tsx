@@ -1,5 +1,16 @@
 import React, { useMemo, useState } from 'react';
-import { Archive, ArrowLeft, Edit3, Plus, RotateCcw, Search } from 'lucide-react';
+import {
+  Archive,
+  ArrowLeft,
+  Calendar,
+  CheckSquare,
+  Edit3,
+  Info,
+  Megaphone,
+  Plus,
+  RotateCcw,
+  Search,
+} from 'lucide-react';
 import { DojoFlowDataMode, DojoFlowRuntimeConfig } from '../../config/env';
 import { NAVIGATION_ITEMS } from '../../config/navigation';
 import { useAsyncResource } from '../../hooks/useAsyncResource';
@@ -10,6 +21,7 @@ import {
 import { DojoFlowDataService } from '../../services/types';
 import {
   ApiRecord,
+  Currency,
   ListStatusFilter,
   ReportResponse,
   ReportType,
@@ -42,10 +54,23 @@ import {
   formatDateDDMMMYYYY,
   formatIndianNumber,
 } from '../../utils/formatters';
+import {
+  ANDROID_APP_LANGUAGES,
+  SETTINGS_SUPPORTED_CURRENCIES,
+  WHATSAPP_TEMPLATE_FALLBACKS,
+} from '../../utils/validation';
+import { fetchAllSchedules } from '../../utils/attendanceLookup';
+import { ClassScheduleFormDrawer } from './ClassScheduleFormDrawer';
 import { DojoFormDrawer } from './DojoFormDrawer';
 import { OrganisationSettingsDrawer } from './OrganisationSettingsDrawer';
+import { PublishNoticeDrawer } from './PublishNoticeDrawer';
+import { RecordPaymentDrawer } from './RecordPaymentDrawer';
+import { SessionAttendanceDrawer } from './SessionAttendanceDrawer';
 import { StudentArchiveDialog } from './StudentArchiveDialog';
 import { StudentFormDrawer } from './StudentFormDrawer';
+import { TournamentFormDrawer } from './TournamentFormDrawer';
+import { WeeklyScheduleDrawer } from './WeeklyScheduleDrawer';
+import { WhatsAppTemplateDrawer } from './WhatsAppTemplateDrawer';
 
 interface ModuleScreenProps {
   moduleId: Exclude<NavigationModuleId, 'dashboard'>;
@@ -70,6 +95,7 @@ interface ModulePayload {
   students?: StudentRecord[];
   instructors?: InstructorRecord[];
   schedules?: ClassSession[];
+  schedulesComplete?: boolean;
   attendance?: AttendanceDailyPoint[];
   feeLedger?: FeeLedgerItem[];
   grading?: GradingOrTournamentEvent[];
@@ -202,6 +228,32 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
   const [studentArchiveError, setStudentArchiveError] =
     useState<MutationErrorState | null>(null);
 
+  // Android Form Parity drawers & Settings immediate-selection controls (strictly disabled in Demo Mode)
+  const [whatsAppDrawerOpen, setWhatsAppDrawerOpen] = useState(false);
+  const [quickSettingSaving, setQuickSettingSaving] = useState<
+    'language' | 'currency' | null
+  >(null);
+  const [quickSettingError, setQuickSettingError] = useState<string | null>(
+    null,
+  );
+  const [tournamentDrawer, setTournamentDrawer] = useState<{
+    open: boolean;
+    mode: 'create' | 'edit';
+    tournament: GradingOrTournamentEvent | null;
+  }>({ open: false, mode: 'create', tournament: null });
+  const [scheduleDrawer, setScheduleDrawer] = useState<{
+    open: boolean;
+    mode: 'create' | 'edit';
+    schedule: ClassSession | null;
+  }>({ open: false, mode: 'create', schedule: null });
+  const [weeklyDrawerOpen, setWeeklyDrawerOpen] = useState(false);
+  const [noticeDrawerOpen, setNoticeDrawerOpen] = useState(false);
+  const [attendanceDrawer, setAttendanceDrawer] = useState<{
+    open: boolean;
+    schedule: ClassSession | null;
+  }>({ open: false, schedule: null });
+  const [paymentDrawerOpen, setPaymentDrawerOpen] = useState(false);
+
   const canManageLiveRecords =
     dataMode === 'api' &&
     Boolean(activeOrgId) &&
@@ -212,8 +264,72 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
     Boolean(activeOrgId) &&
     Boolean(service.createStudent && service.updateStudent);
 
+  const canManageTournaments =
+    dataMode === 'api' &&
+    Boolean(activeOrgId) &&
+    Boolean(service.createTournament && service.updateTournament);
+
+  const canManageSchedules =
+    dataMode === 'api' &&
+    Boolean(activeOrgId) &&
+    Boolean(service.createSchedule && service.updateSchedule);
+
+  const canPublishNotices =
+    dataMode === 'api' &&
+    Boolean(activeOrgId) &&
+    Boolean(service.createAnnouncement);
+
+  const canMarkAttendance =
+    dataMode === 'api' &&
+    Boolean(activeOrgId) &&
+    Boolean(service.createAttendance && service.updateAttendance);
+
+  const canRecordPayments =
+    dataMode === 'api' &&
+    Boolean(activeOrgId) &&
+    Boolean(service.createPayment);
+
   const showSuccessToast = (title: string, detail?: string) => {
     setToast({ id: Date.now(), tone: 'success', title, detail });
+  };
+
+  const handleQuickOrgPreferenceChange = async (
+    kind: 'language' | 'currency',
+    value: string,
+  ) => {
+    if (
+      !canManageLiveRecords ||
+      !service.updateOrganisation ||
+      quickSettingSaving !== null
+    ) {
+      return;
+    }
+    const current =
+      kind === 'language'
+        ? (organisation.rawProfile?.language ?? 'English').trim()
+        : organisation.currencyCode.trim();
+    if (current === value) return;
+
+    setQuickSettingSaving(kind);
+    setQuickSettingError(null);
+    try {
+      await service.updateOrganisation(
+        activeOrgId,
+        kind === 'language'
+          ? { language: value }
+          : { currency: value as Currency },
+      );
+      await onDataMutated?.();
+      showSuccessToast(
+        kind === 'language'
+          ? `Language updated to ${value}.`
+          : `Operational currency updated to ${value}.`,
+      );
+    } catch (err: unknown) {
+      setQuickSettingError(formatMutationError(err).message);
+    } finally {
+      setQuickSettingSaving(null);
+    }
   };
 
   const handleConfirmDojoStatusToggle = async () => {
@@ -366,12 +482,33 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
           return { schedules: page.items, nextCursor: page.nextCursor };
         }
         case 'attendance': {
-          const page = await service.getAttendance(
-            selectedDojoId,
-            activeOrgId,
-            { signal, cursor, limit: 50 },
-          );
-          return { attendance: page.items, nextCursor: page.nextCursor };
+          const loadAllSchedules = service.getAllSchedulesInScope
+            ? service.getAllSchedulesInScope(selectedDojoId, activeOrgId, {
+                signal,
+              })
+            : fetchAllSchedules(
+                (pageCursor, pageLimit) =>
+                  service.getSchedules(selectedDojoId, activeOrgId, {
+                    signal,
+                    cursor: pageCursor,
+                    limit: pageLimit,
+                  }),
+                { pageSize: 100, signal },
+              );
+          const [page, schedulesResult] = await Promise.all([
+            service.getAttendance(selectedDojoId, activeOrgId, {
+              signal,
+              cursor,
+              limit: 50,
+            }),
+            loadAllSchedules,
+          ]);
+          return {
+            attendance: page.items,
+            schedules: schedulesResult.items,
+            schedulesComplete: schedulesResult.complete,
+            nextCursor: page.nextCursor,
+          };
         }
         case 'fees': {
           const [page, snapshot] = await Promise.all([
@@ -965,6 +1102,16 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               </div>
             }
           >
+            <div className="flex items-start gap-2 border-b border-[#EFECE6] bg-[#FBFBF9] px-6 py-2.5 text-[12px] text-[#555B6A]">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7B8190]" />
+              <span>
+                <span className="font-semibold text-[#20232B]">
+                  Bulk Student Import:
+                </span>{' '}
+                Currently unavailable on Web — pending backend bulk-import
+                endpoint support. Register or edit individual karatekas above.
+              </span>
+            </div>
             {rows.length === 0 ? (
               <EmptyState
                 title={
@@ -1202,6 +1349,17 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               ) : undefined
             }
           >
+            <div className="flex items-start gap-2 border-b border-[#EFECE6] bg-[#FBFBF9] px-6 py-2.5 text-[12px] text-[#555B6A]">
+              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7B8190]" />
+              <span>
+                <span className="font-semibold text-[#20232B]">
+                  Read-only on Web:
+                </span>{' '}
+                Instructor Account Management (adding, editing, or provisioning
+                Sensei/Shihan logins) is currently unavailable — pending backend
+                Firebase Authentication provisioning and role-linking support.
+              </span>
+            </div>
             {instructors.length === 0 ? (
               <EmptyState
                 title="No instructor accounts found"
@@ -1299,27 +1457,94 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
             title="Class Timetable"
             subtitle={`${schedules.length} upcoming sessions across ${selectedDojoName}`}
             noPadding
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!canPublishNotices}
+                  title={
+                    canPublishNotices
+                      ? 'Publish a class notice to parents & students'
+                      : 'Sign in with Live API mode to publish notices'
+                  }
+                  onClick={() => setNoticeDrawerOpen(true)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-3 text-[12.5px] font-semibold text-[#20232B] hover:border-[#20232B] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Megaphone className="h-3.5 w-3.5" />
+                  <span>Class Notice</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!canManageSchedules}
+                  title={
+                    canManageSchedules
+                      ? 'Open Weekly Schedule Builder'
+                      : 'Sign in with Live API mode to build weekly schedules'
+                  }
+                  onClick={() => setWeeklyDrawerOpen(true)}
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-3 text-[12.5px] font-semibold text-[#20232B] hover:border-[#20232B] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Calendar className="h-3.5 w-3.5" />
+                  <span>Weekly Builder</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={!canManageSchedules}
+                  title={
+                    canManageSchedules
+                      ? 'Create a new class schedule'
+                      : 'Sign in with Live API mode to create schedules'
+                  }
+                  onClick={() =>
+                    setScheduleDrawer({
+                      open: true,
+                      mode: 'create',
+                      schedule: null,
+                    })
+                  }
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Create Schedule</span>
+                </button>
+              </div>
+            }
           >
             {schedules.length === 0 ? (
               <EmptyState
                 title="No class schedules found"
                 description="Class schedules created for this scope will appear here."
-                actionLabel={selectedDojoId !== 'all' ? 'Show all dojos' : undefined}
+                actionLabel={
+                  selectedDojoId !== 'all'
+                    ? 'Show all dojos'
+                    : canManageSchedules
+                      ? 'Create Schedule'
+                      : undefined
+                }
                 onAction={
-                  selectedDojoId !== 'all' ? () => onSelectDojo('all') : undefined
+                  selectedDojoId !== 'all'
+                    ? () => onSelectDojo('all')
+                    : canManageSchedules
+                      ? () =>
+                          setScheduleDrawer({
+                            open: true,
+                            mode: 'create',
+                            schedule: null,
+                          })
+                      : undefined
                 }
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[740px] border-collapse text-left">
+                <table className="w-full min-w-[820px] border-collapse text-left">
                   <thead>
                     <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
                       <th className="px-6 py-3">Day &amp; Time</th>
                       <th className="px-4 py-3">Class</th>
                       <th className="px-4 py-3">Dojo</th>
                       <th className="px-4 py-3">Lead Sensei</th>
-                      <th className="px-4 py-3">Belt Eligibility</th>
-                      <th className="px-6 py-3 text-right">Enrolled</th>
+                      <th className="px-4 py-3">Schedule Days</th>
+                      <th className="px-6 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EFECE6] text-[13.5px]">
@@ -1353,10 +1578,48 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                         <td className="px-4 py-3.5 text-[#555B6A]">
                           {cls.beltRange}
                         </td>
-                        <td className="px-6 py-3.5 text-right font-semibold text-[#20232B] tabular-nums">
-                          {cls.capacity > 0
-                            ? `${cls.enrolled} / ${cls.capacity}`
-                            : '—'}
+                        <td className="px-6 py-3.5 text-right">
+                          <div className="inline-flex items-center justify-end gap-3 whitespace-nowrap">
+                            <button
+                              type="button"
+                              disabled={!canMarkAttendance}
+                              title={
+                                canMarkAttendance
+                                  ? `Mark attendance for ${cls.title}`
+                                  : 'Read-only in Demo Mode'
+                              }
+                              onClick={() =>
+                                setAttendanceDrawer({
+                                  open: true,
+                                  schedule: cls,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#C9212B] hover:text-[#971923] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                            >
+                              <CheckSquare className="h-3.5 w-3.5" />
+                              <span>Attendance</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={!canManageSchedules}
+                              title={
+                                canManageSchedules
+                                  ? `Edit ${cls.title}`
+                                  : 'Read-only in Demo Mode'
+                              }
+                              onClick={() =>
+                                setScheduleDrawer({
+                                  open: true,
+                                  mode: 'edit',
+                                  schedule: cls,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#20232B] hover:text-[#C9212B] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                              <span>Edit</span>
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -1371,11 +1634,32 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
 
       case 'attendance': {
         const attendance = payload?.attendance ?? [];
+        const availableSchedules = payload?.schedules ?? [];
         return (
           <SectionCard
             title="Daily Attendance Log"
             subtitle={`Federation roll-call summary (${selectedDojoName})`}
             noPadding
+            action={
+              <button
+                type="button"
+                disabled={!canMarkAttendance || availableSchedules.length === 0}
+                title={
+                  !canMarkAttendance
+                    ? 'Sign in with Live API mode to mark attendance'
+                    : availableSchedules.length === 0
+                      ? 'Create a class schedule first to mark session attendance'
+                      : 'Mark attendance for a scheduled class session'
+                }
+                onClick={() =>
+                  setAttendanceDrawer({ open: true, schedule: null })
+                }
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <CheckSquare className="h-4 w-4" />
+                <span>Mark Session Attendance</span>
+              </button>
+            }
           >
             {attendance.length === 0 ? (
               <EmptyState
@@ -1479,6 +1763,22 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                   : 'Recorded payments'
             }
             noPadding
+            action={
+              <button
+                type="button"
+                disabled={!canRecordPayments}
+                title={
+                  canRecordPayments
+                    ? 'Record a new fee payment'
+                    : 'Sign in with Live API mode to record fee payments'
+                }
+                onClick={() => setPaymentDrawerOpen(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Plus className="h-4 w-4" />
+                <span>Record Fee Payment</span>
+              </button>
+            }
           >
             {feeLedger.length === 0 ? (
               <EmptyState
@@ -1576,20 +1876,57 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
             } entries`}
             noPadding
             action={
-              dataMode === 'api' && moduleId === 'events' ? (
-                <SegmentedControl
-                  ariaLabel="Filter tournaments by status"
-                  value={statusFilter}
-                  onChange={setStatusFilter}
-                  options={[
-                    { value: 'All', label: 'All' },
-                    { value: 'upcoming', label: 'Upcoming' },
-                    { value: 'completed', label: 'Completed' },
-                  ]}
-                />
+              moduleId === 'events' ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  {dataMode === 'api' && (
+                    <SegmentedControl
+                      ariaLabel="Filter tournaments by status"
+                      value={statusFilter}
+                      onChange={setStatusFilter}
+                      options={[
+                        { value: 'All', label: 'All' },
+                        { value: 'upcoming', label: 'Upcoming' },
+                        { value: 'completed', label: 'Completed' },
+                      ]}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    disabled={!canManageTournaments}
+                    title={
+                      canManageTournaments
+                        ? 'Announce a new championship or tournament'
+                        : 'Sign in with Live API mode to announce tournaments'
+                    }
+                    onClick={() =>
+                      setTournamentDrawer({
+                        open: true,
+                        mode: 'create',
+                        tournament: null,
+                      })
+                    }
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Announce Tournament</span>
+                  </button>
+                </div>
               ) : undefined
             }
           >
+            {moduleId === 'grading' && (
+              <div className="flex items-start gap-2 border-b border-[#EFECE6] bg-[#FBFBF9] px-6 py-2.5 text-[12px] text-[#555B6A]">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7B8190]" />
+                <span>
+                  <span className="font-semibold text-[#20232B]">
+                    Read-only on Web:
+                  </span>{' '}
+                  Belt Promotions (awarding or editing Kyu/Dan promotions) is
+                  currently unavailable — pending backend atomic promotion and
+                  student rank synchronisation support.
+                </span>
+              </div>
+            )}
             {filtered.length === 0 ? (
               <EmptyState
                 title={
@@ -1626,6 +1963,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                           alt={evt.title}
                           fallbackText={evt.monthShort}
                           className="h-12 w-12 rounded-lg"
+                          refreshKey={mediaVersion}
                         />
                       )}
                       <div>
@@ -1640,13 +1978,37 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                         </p>
                       </div>
                     </div>
-                    <div className="text-left sm:text-right">
-                      <p className="text-[13.5px] font-semibold text-[#20232B] tabular-nums">
-                        {evt.participantsLabel}
-                      </p>
-                      <p className="mt-0.5 text-[12px] text-[#7B8190]">
-                        {evt.statusLabel}
-                      </p>
+                    <div className="flex items-center gap-4 text-left sm:text-right">
+                      <div>
+                        <p className="text-[13.5px] font-semibold text-[#20232B] tabular-nums">
+                          {evt.participantsLabel}
+                        </p>
+                        <p className="mt-0.5 text-[12px] text-[#7B8190]">
+                          {evt.statusLabel}
+                        </p>
+                      </div>
+                      {moduleId === 'events' && (
+                        <button
+                          type="button"
+                          disabled={!canManageTournaments}
+                          title={
+                            canManageTournaments
+                              ? `Edit ${evt.title}`
+                              : 'Read-only in Demo Mode'
+                          }
+                          onClick={() =>
+                            setTournamentDrawer({
+                              open: true,
+                              mode: 'edit',
+                              tournament: evt,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#20232B] hover:text-[#C9212B] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          <span>Edit</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1664,6 +2026,22 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
             title="Published Federation Announcements"
             subtitle="Broadcasts synced with DojoFLOW mobile applications"
             noPadding
+            action={
+              <button
+                type="button"
+                disabled={!canPublishNotices}
+                title={
+                  canPublishNotices
+                    ? 'Publish a class notice'
+                    : 'Sign in with Live API mode to publish class notices'
+                }
+                onClick={() => setNoticeDrawerOpen(true)}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <Megaphone className="h-4 w-4" />
+                <span>Publish Class Notice</span>
+              </button>
+            }
           >
             {announcements.length === 0 ? (
               <EmptyState
@@ -2080,6 +2458,177 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                 )}
               </div>
             </SectionCard>
+
+            {/* Android Section 1.3: WhatsApp Template Settings */}
+            <SectionCard
+              title="WhatsApp Template Settings"
+              subtitle="Default lines used in WhatsApp announcements and weekly schedules"
+              action={
+                <button
+                  type="button"
+                  disabled={!canManageLiveRecords}
+                  title={
+                    canManageLiveRecords
+                      ? 'Edit WhatsApp template defaults'
+                      : 'Sign in with Live API mode to edit template defaults'
+                  }
+                  onClick={() => setWhatsAppDrawerOpen(true)}
+                  className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-3 text-[12px] font-semibold text-[#20232B] hover:border-[#20232B] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
+                >
+                  <Edit3 className="h-3.5 w-3.5" />
+                  <span>Edit Template</span>
+                </button>
+              }
+            >
+              <dl className="divide-y divide-[#EFECE6] text-[13px]">
+                <div className="flex justify-between gap-4 py-2.5 first:pt-0">
+                  <dt className="shrink-0 text-[#7B8190]">Affiliation Line</dt>
+                  <dd className="text-right font-medium text-[#20232B]">
+                    {(organisation.rawProfile?.affiliation || organisation.affiliation || '').trim() ||
+                      WHATSAPP_TEMPLATE_FALLBACKS.affiliation}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-2.5">
+                  <dt className="shrink-0 text-[#7B8190]">Greeting Line</dt>
+                  <dd className="text-right font-medium text-[#20232B]">
+                    {(organisation.rawProfile?.announcementGreeting || '').trim() ||
+                      WHATSAPP_TEMPLATE_FALLBACKS.announcementGreeting}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-2.5">
+                  <dt className="shrink-0 text-[#7B8190]">Default Uniform</dt>
+                  <dd className="text-right font-medium text-[#20232B]">
+                    {(organisation.rawProfile?.defaultUniform || '').trim() ||
+                      WHATSAPP_TEMPLATE_FALLBACKS.defaultUniform}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-2.5">
+                  <dt className="shrink-0 text-[#7B8190]">Default Items to Bring</dt>
+                  <dd className="text-right font-medium text-[#20232B]">
+                    {(organisation.rawProfile?.defaultItemsToBring || '').trim() ||
+                      WHATSAPP_TEMPLATE_FALLBACKS.defaultItemsToBring}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-2.5 last:pb-0">
+                  <dt className="shrink-0 text-[#7B8190]">Closing Sign-off</dt>
+                  <dd className="text-right font-medium text-[#20232B]">
+                    {(organisation.rawProfile?.announcementClosing || '').trim() ||
+                      WHATSAPP_TEMPLATE_FALLBACKS.announcementClosing}
+                  </dd>
+                </div>
+              </dl>
+            </SectionCard>
+
+            {/* Android Section 9: Immediate-Selection Language & Operational Currency Pickers */}
+            <SectionCard
+              title="Language & Operational Currency"
+              subtitle="Immediate-selection organisation settings matching DojoFLOW Android"
+            >
+              {quickSettingError && (
+                <p
+                  role="alert"
+                  className="mb-3 rounded-lg border border-[#F1C5C8] bg-[#FDF2F3] px-3 py-2 text-[12px] font-medium text-[#971923]"
+                >
+                  {quickSettingError}
+                </p>
+              )}
+
+              <div className="space-y-5">
+                <div>
+                  <p className="text-[12px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+                    Select Language
+                  </p>
+                  <div
+                    role="radiogroup"
+                    aria-label="Select Language"
+                    className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3"
+                  >
+                    {ANDROID_APP_LANGUAGES.map((lang) => {
+                      const activeLang =
+                        (organisation.rawProfile?.language ?? '').trim() ||
+                        'English';
+                      const checked = activeLang === lang;
+                      return (
+                        <button
+                          key={lang}
+                          type="button"
+                          role="radio"
+                          aria-checked={checked}
+                          disabled={
+                            !canManageLiveRecords || quickSettingSaving !== null
+                          }
+                          onClick={() =>
+                            void handleQuickOrgPreferenceChange('language', lang)
+                          }
+                          className={`flex items-center justify-between rounded-lg border px-3 py-2 text-[12.5px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                            checked
+                              ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
+                              : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B]'
+                          }`}
+                        >
+                          <span>{lang}</span>
+                          <span
+                            className={`h-2.5 w-2.5 rounded-full border ${
+                              checked
+                                ? 'border-[#C9212B] bg-[#C9212B]'
+                                : 'border-[#D6D3CC]'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="border-t border-[#EFECE6] pt-4">
+                  <p className="text-[12px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+                    Select Operational Currency
+                  </p>
+                  <div
+                    role="radiogroup"
+                    aria-label="Select Operational Currency"
+                    className="mt-2 space-y-1.5"
+                  >
+                    {SETTINGS_SUPPORTED_CURRENCIES.map((item) => {
+                      const checked =
+                        organisation.currencyCode.trim().toUpperCase() ===
+                        item.code;
+                      return (
+                        <button
+                          key={item.code}
+                          type="button"
+                          role="radio"
+                          aria-checked={checked}
+                          disabled={
+                            !canManageLiveRecords || quickSettingSaving !== null
+                          }
+                          onClick={() =>
+                            void handleQuickOrgPreferenceChange(
+                              'currency',
+                              item.code,
+                            )
+                          }
+                          className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-[12.5px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                            checked
+                              ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
+                              : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B]'
+                          }`}
+                        >
+                          <span>{item.label}</span>
+                          <span
+                            className={`h-2.5 w-2.5 shrink-0 rounded-full border ${
+                              checked
+                                ? 'border-[#C9212B] bg-[#C9212B]'
+                                : 'border-[#D6D3CC]'
+                            }`}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </SectionCard>
           </div>
         );
     }
@@ -2120,22 +2669,36 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
 
       {/* Milestone 1 Slide-Over Drawers & Lifecycle Confirmation Dialog */}
       {moduleId === 'settings' && canManageLiveRecords && (
-        <OrganisationSettingsDrawer
-          open={orgDrawerOpen}
-          service={service}
-          orgId={activeOrgId}
-          organisation={organisation}
-          mediaVersion={mediaVersion}
-          onClose={() => setOrgDrawerOpen(false)}
-          onSaved={async (message) => {
-            await onDataMutated?.();
-            showSuccessToast(message);
-          }}
-          onLogoUploaded={async () => {
-            await onDataMutated?.({ mediaChanged: true });
-            showSuccessToast('Organisation logo updated.');
-          }}
-        />
+        <>
+          <OrganisationSettingsDrawer
+            open={orgDrawerOpen}
+            service={service}
+            orgId={activeOrgId}
+            organisation={organisation}
+            mediaVersion={mediaVersion}
+            onClose={() => setOrgDrawerOpen(false)}
+            onSaved={async (message) => {
+              await onDataMutated?.();
+              showSuccessToast(message);
+            }}
+            onLogoUploaded={async () => {
+              await onDataMutated?.({ mediaChanged: true });
+              showSuccessToast('Organisation logo updated.');
+            }}
+          />
+
+          <WhatsAppTemplateDrawer
+            open={whatsAppDrawerOpen}
+            service={service}
+            orgId={activeOrgId}
+            organisation={organisation}
+            onClose={() => setWhatsAppDrawerOpen(false)}
+            onSaved={async (message) => {
+              await onDataMutated?.();
+              showSuccessToast(message);
+            }}
+          />
+        </>
       )}
 
       {moduleId === 'dojos' && canManageLiveRecords && (
@@ -2144,6 +2707,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
             open={dojoDrawer.open}
             mode={dojoDrawer.mode}
             dojo={dojoDrawer.dojo}
+            existingDojos={dojos}
             service={service}
             orgId={activeOrgId}
             currencySymbol={organisation.currencySymbol}
@@ -2204,6 +2768,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
           />
         </>
       )}
+
       {/* Milestone 2 Student Slide-Over Drawer & Archive/Reactivate Modal */}
       {moduleId === 'students' && canManageStudents && (
         <>
@@ -2216,7 +2781,6 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
             loadedStudents={moduleState.data?.students ?? []}
             service={service}
             orgId={activeOrgId}
-            currencySymbol={organisation.currencySymbol}
             mediaVersion={mediaVersion}
             onClose={() =>
               setStudentDrawer((prev) => ({ ...prev, open: false }))
@@ -2253,6 +2817,175 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
             }}
           />
         </>
+      )}
+
+      {/* Android Section 4.1: Tournament / Championship Event Drawer */}
+      {moduleId === 'events' && canManageTournaments && (
+        <TournamentFormDrawer
+          open={tournamentDrawer.open}
+          mode={tournamentDrawer.mode}
+          tournament={tournamentDrawer.tournament}
+          selectedDojoId={selectedDojoId}
+          organisationName={organisation.name}
+          service={service}
+          orgId={activeOrgId}
+          mediaVersion={mediaVersion}
+          onClose={() =>
+            setTournamentDrawer((prev) => ({ ...prev, open: false }))
+          }
+          onSaved={async (message, options) => {
+            await onDataMutated?.();
+            moduleState.retry();
+            showSuccessToast(message);
+            if (options?.openEditTournament) {
+              setTournamentDrawer({
+                open: true,
+                mode: 'edit',
+                tournament: options.openEditTournament,
+              });
+            }
+          }}
+          onPosterUploaded={async () => {
+            await onDataMutated?.({ mediaChanged: true });
+            moduleState.retry();
+            showSuccessToast('Tournament poster updated.');
+          }}
+        />
+      )}
+
+      {/* Android Sections 5.1, 5.2, 5.3, 5.4, 5.5 & 6.1 (Schedules) */}
+      {moduleId === 'schedules' && (
+        <>
+          {canManageSchedules && (
+            <>
+              <ClassScheduleFormDrawer
+                open={scheduleDrawer.open}
+                mode={scheduleDrawer.mode}
+                schedule={scheduleDrawer.schedule}
+                dojos={dojos}
+                selectedDojoId={selectedDojoId}
+                defaultInstructorName={organisation.topSenseiName || ''}
+                service={service}
+                orgId={activeOrgId}
+                onClose={() =>
+                  setScheduleDrawer((prev) => ({ ...prev, open: false }))
+                }
+                onSaved={async (message) => {
+                  await onDataMutated?.();
+                  moduleState.retry();
+                  showSuccessToast(message);
+                }}
+                onPartialRefresh={async () => {
+                  await onDataMutated?.();
+                  moduleState.retry();
+                }}
+              />
+
+              <WeeklyScheduleDrawer
+                open={weeklyDrawerOpen}
+                dojos={dojos}
+                selectedDojoId={selectedDojoId}
+                organisation={organisation}
+                service={service}
+                orgId={activeOrgId}
+                onClose={() => setWeeklyDrawerOpen(false)}
+                onSaved={async (message) => {
+                  await onDataMutated?.();
+                  moduleState.retry();
+                  showSuccessToast(message);
+                }}
+                onPartialRefresh={async () => {
+                  await onDataMutated?.();
+                  moduleState.retry();
+                }}
+              />
+            </>
+          )}
+
+          {canPublishNotices && (
+            <PublishNoticeDrawer
+              open={noticeDrawerOpen}
+              dojos={dojos}
+              selectedDojoId={selectedDojoId}
+              service={service}
+              orgId={activeOrgId}
+              onClose={() => setNoticeDrawerOpen(false)}
+              onSaved={async (message) => {
+                await onDataMutated?.();
+                showSuccessToast(message);
+              }}
+            />
+          )}
+
+          {canMarkAttendance && (
+            <SessionAttendanceDrawer
+              open={attendanceDrawer.open}
+              schedule={attendanceDrawer.schedule}
+              availableSchedules={moduleState.data?.schedules ?? []}
+              service={service}
+              orgId={activeOrgId}
+              onClose={() =>
+                setAttendanceDrawer({ open: false, schedule: null })
+              }
+              onSaved={async (message) => {
+                await onDataMutated?.();
+                showSuccessToast(message);
+              }}
+            />
+          )}
+        </>
+      )}
+
+      {/* Android Section 5.4: Publish Class Notice from Announcements */}
+      {moduleId === 'announcements' && canPublishNotices && (
+        <PublishNoticeDrawer
+          open={noticeDrawerOpen}
+          dojos={dojos}
+          selectedDojoId={selectedDojoId}
+          service={service}
+          orgId={activeOrgId}
+          onClose={() => setNoticeDrawerOpen(false)}
+          onSaved={async (message) => {
+            await onDataMutated?.();
+            moduleState.retry();
+            showSuccessToast(message);
+          }}
+        />
+      )}
+
+      {/* Android Section 6.1: Mark Session Attendance from Attendance */}
+      {moduleId === 'attendance' && canMarkAttendance && (
+        <SessionAttendanceDrawer
+          open={attendanceDrawer.open}
+          schedule={attendanceDrawer.schedule}
+          availableSchedules={moduleState.data?.schedules ?? []}
+          schedulesIncomplete={moduleState.data?.schedulesComplete === false}
+          service={service}
+          orgId={activeOrgId}
+          onClose={() => setAttendanceDrawer({ open: false, schedule: null })}
+          onSaved={async (message) => {
+            await onDataMutated?.();
+            moduleState.retry();
+            showSuccessToast(message);
+          }}
+        />
+      )}
+
+      {/* Android Section 7.1: Record Fee Payment */}
+      {moduleId === 'fees' && canRecordPayments && (
+        <RecordPaymentDrawer
+          open={paymentDrawerOpen}
+          selectedDojoId={selectedDojoId}
+          organisation={organisation}
+          service={service}
+          orgId={activeOrgId}
+          onClose={() => setPaymentDrawerOpen(false)}
+          onSaved={async (message) => {
+            await onDataMutated?.();
+            moduleState.retry();
+            showSuccessToast(message);
+          }}
+        />
       )}
     </div>
   );

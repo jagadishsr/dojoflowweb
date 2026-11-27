@@ -5,7 +5,6 @@ import {
   AttendanceSessionDto,
   BeltPromotionDto,
   ClassScheduleDto,
-  Currency,
   DashboardResponse,
   DojoDto,
   FirestoreTimestampJson,
@@ -37,6 +36,7 @@ import {
   formatDateDDMMMYYYY,
   formatDateStringDDMMMYYYY,
   formatIsoDateLocal,
+  parseStrictCalendarDate,
 } from '../utils/formatters';
 
 /**
@@ -49,7 +49,7 @@ import {
  * - Does not fabricate unimplemented server-side aggregates.
  */
 
-const CURRENCY_SYMBOL_MAP: Record<Currency, string> = {
+const CURRENCY_SYMBOL_MAP: Record<string, string> = {
   INR: '₹',
   USD: '$',
   EUR: '€',
@@ -57,6 +57,7 @@ const CURRENCY_SYMBOL_MAP: Record<Currency, string> = {
   AED: 'AED ',
   SGD: 'S$',
   JPY: '¥',
+  AUD: 'A$',
 };
 
 const SHORT_MONTHS = [
@@ -82,7 +83,7 @@ export function mapApiAdminRoleToLabel(role: ApiAdminRole): AdminRole {
 
 export function getCurrencySymbol(currencyCode?: string): string {
   if (!currencyCode) return CURRENCY_SYMBOL_MAP.INR;
-  const upper = currencyCode.trim().toUpperCase() as Currency;
+  const upper = currencyCode.trim().toUpperCase();
   return CURRENCY_SYMBOL_MAP[upper] ?? `${upper} `;
 }
 
@@ -115,7 +116,8 @@ function parseDisplayDateParts(dateStr?: string): {
   if (!dateStr || !dateStr.trim()) {
     return { monthShort: 'TBD', dayNumber: '--', dateLabel: 'Date not set' };
   }
-  const parsed = new Date(dateStr);
+  const strict = parseStrictCalendarDate(dateStr);
+  const parsed = strict ?? new Date(dateStr);
   if (!Number.isNaN(parsed.getTime())) {
     const monthShort = SHORT_MONTHS[parsed.getMonth()] ?? 'TBD';
     const dayNumber = String(parsed.getDate()).padStart(2, '0');
@@ -287,7 +289,9 @@ export function mapDojoDtoToViewModel(
     address: dto.address?.trim() || '',
     leadInstructor:
       dto.assignedShihanUids && dto.assignedShihanUids.length > 0
-        ? `${dto.assignedShihanUids.length} assigned`
+        ? dto.assignedShihanUids.length === 1
+          ? dto.assignedShihanUids[0].trim() || '1 assigned'
+          : `${dto.assignedShihanUids[0].trim() || 'Assigned'} (+${dto.assignedShihanUids.length - 1})`
         : 'Unassigned',
     totalKaratekas: derived?.studentCount ?? 0,
     activeKaratekas: derived?.studentCount ?? 0,
@@ -376,7 +380,7 @@ export function mapStudentDtoToViewModel(
     leavingReason: dto.leavingReason ?? '',
     managingDojoId: dto.managingDojoId,
     rawProfile: {
-      dojoId: dto.dojoId ?? '',
+      dojoId,
       fullName: dto.fullName ?? '',
       currentBelt: dto.currentBelt ?? '',
       gender: dto.gender ?? '',
@@ -481,6 +485,7 @@ export function mapScheduleDtoToViewModel(
     enrolled: 0,
     capacity: 0,
     status: 'Scheduled',
+    rawSchedule: dto,
   };
 }
 
@@ -500,7 +505,12 @@ export function mapAttendanceSessionsToDailyPoints(
         ? session.totalStudents
         : presentCount + absentCount + unmarkedCount;
 
-    const existing = byDate.get(dateKey);
+    const strictParsed = parseStrictCalendarDate(dateKey);
+    const parsed = strictParsed ?? new Date(dateKey);
+    const isValidDate = !Number.isNaN(parsed.getTime());
+    const normalizedIso = isValidDate ? formatIsoDateLocal(parsed) : dateKey;
+
+    const existing = byDate.get(normalizedIso);
     const dojoId = session.dojoId ?? 'unknown';
 
     if (existing) {
@@ -511,15 +521,10 @@ export function mapAttendanceSessionsToDailyPoints(
       branch.scheduled += totalStudents;
       existing.byDojo[dojoId] = branch;
     } else {
-      const parsed = new Date(dateKey);
-      const isValidDate = !Number.isNaN(parsed.getTime());
-      const normalizedIso = isValidDate ? formatIsoDateLocal(parsed) : dateKey;
-      const label = isValidDate
-        ? formatDateDDMMMYYYY(parsed)
-        : dateKey;
+      const label = isValidDate ? formatDateDDMMMYYYY(parsed) : dateKey;
       const shortDay = isValidDate ? SHORT_DAYS[parsed.getDay()] ?? '' : '';
 
-      byDate.set(dateKey, {
+      byDate.set(normalizedIso, {
         dateIso: normalizedIso,
         label,
         shortDay,
@@ -626,6 +631,7 @@ export function mapTournamentDtoToViewModel(
       ? `Registration deadline: ${dto.registrationDeadline.trim()}`
       : dto.description?.trim() || 'Tournament',
     posterUrl: resolveApiMediaUrl(apiBaseUrl, dto.posterUrl),
+    rawTournament: dto,
   };
 }
 

@@ -3,7 +3,11 @@ import { AlertCircle, AlertTriangle, X } from 'lucide-react';
 import { MutationErrorState } from '../../hooks/useIdempotentSubmit';
 import { UpdateStudentRequest } from '../../types/api';
 import { StudentRecord } from '../../types/viewModels';
-import { formatIsoDateLocal } from '../../utils/formatters';
+import {
+  dateStringToInputIso,
+  formatDateDDMMYYYY,
+  inputIsoToAndroidDate,
+} from '../../utils/formatters';
 import { validateOptionalIsoDate } from '../../utils/validation';
 
 interface StudentArchiveDialogProps {
@@ -21,9 +25,9 @@ const INPUT_CLASS =
  * Accessible Archive / Reactivate modal for Students.
  *
  * Mandatory business rules enforced:
- * - Archiving sends `status: 'inactive'` plus optional `leavingDate` & `leavingReason`.
+ * - Archiving sends `status: 'inactive'` plus optional `leavingDate` (DD-MM-YYYY) & `leavingReason`.
  * - Reactivating sends ONLY `{ status: 'active' }` and strictly preserves any
- *   existing `leavingDate` and `leavingReason` unless cleared explicitly in Edit.
+ *   existing `leavingDate` and `leavingReason`.
  * - Never exposes hard deletion.
  */
 export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
@@ -47,7 +51,7 @@ export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
   useEffect(() => {
     if (!student) return;
     setLeavingDate(
-      student.leavingDate?.trim() || formatIsoDateLocal(new Date()),
+      student.leavingDate?.trim() || formatDateDDMMYYYY(new Date()),
     );
     setLeavingReason(student.leavingReason?.trim() || '');
     setLocalError(null);
@@ -75,7 +79,11 @@ export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
     }
 
     const trimmedDate = leavingDate.trim();
-    const dateError = validateOptionalIsoDate(trimmedDate, 'Leaving date');
+    const dateError = validateOptionalIsoDate(
+      trimmedDate,
+      'Leaving date',
+      student.leavingDate,
+    );
     if (dateError) {
       setLocalError(dateError);
       return;
@@ -165,9 +173,11 @@ export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
                   id="archive-student-leavingDate"
                   type="date"
                   disabled={submitting}
-                  value={leavingDate}
+                  value={dateStringToInputIso(leavingDate)}
                   onChange={(e) => {
-                    setLeavingDate(e.target.value);
+                    setLeavingDate(
+                      e.target.value ? inputIsoToAndroidDate(e.target.value) : '',
+                    );
                     if (localError) setLocalError(null);
                   }}
                   className={`${INPUT_CLASS} tabular-nums`}
@@ -196,8 +206,7 @@ export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
           ) : (
             <p className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3 py-2 text-[12px] text-[#555B6A]">
               Only status changes to Active. Any previously recorded leaving
-              date or reason remains preserved unless explicitly cleared via
-              Edit Profile.
+              date or reason remains preserved on the student record.
             </p>
           )}
 

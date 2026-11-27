@@ -24,6 +24,7 @@ interface MediaUploaderProps {
   currentMediaUrl?: string;
   fallbackText: string;
   label: string;
+  mediaLabel?: string;
   helperText?: string;
   disabled?: boolean;
   refreshKey?: number;
@@ -44,6 +45,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
   currentMediaUrl,
   fallbackText,
   label,
+  mediaLabel = 'Logo',
   helperText = 'JPEG, PNG, or WebP up to 5 MB. Stored via authenticated Management API.',
   disabled = false,
   refreshKey = 0,
@@ -127,7 +129,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
       });
       setPreviewUrl(uploaded.mediaUrl);
       setLocalRefresh((prev) => prev + 1);
-      setSuccessNote('Logo uploaded and linked.');
+      setSuccessNote(`${mediaLabel} uploaded and linked.`);
       onUploaded(uploaded);
     } catch (err: unknown) {
       setError(formatMutationError(err));
@@ -174,8 +176,8 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
               {uploading
                 ? 'Uploading...'
                 : previewUrl || currentMediaUrl
-                  ? 'Replace logo'
-                  : 'Upload logo'}
+                  ? `Replace ${mediaLabel}`
+                  : `Upload ${mediaLabel}`}
             </span>
           </button>
         </div>

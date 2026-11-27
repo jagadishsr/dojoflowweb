@@ -5,38 +5,44 @@ import {
   useIdempotentSubmit,
 } from '../../hooks/useIdempotentSubmit';
 import { DojoFlowDataService } from '../../services/types';
-import {
-  CreateDojoRequest,
-  DojoStatus,
-  UpdateDojoRequest,
-} from '../../types/api';
+import { CreateDojoRequest, UpdateDojoRequest } from '../../types/api';
 import { Dojo } from '../../types/viewModels';
 import {
-  resolveCreateFeeTier,
+  resolveAndroidDojoFeeOnCreate,
   resolveEditFeeTier,
   validateOptionalEmail,
 } from '../../utils/validation';
 import { FormDrawer } from '../ui/FormDrawer';
 import { MediaUploader } from '../ui/MediaUploader';
 
+/**
+ * Establish / Edit Dojo Branch Dialog — Exact Android Parity (Section 2.1, 13 controls).
+ *
+ * Sections & exact UI order:
+ * 1. Dojo Brand Logo (MediaUploader on Edit; post-create note on Create)
+ * 2. Branch Identity: Branch Full Name *, Code * (uppercased), Head Instructor -> assignedShihanUids[0]
+ * 3. Facility & Location: Facility / Building Address, Locality / Area *, PIN Code (max 10), City (default Chennai), State (default Tamil Nadu)
+ * 4. Contact Information: Contact Phone, Branch Email
+ * 5. Standard Fee Structure: Monthly Fee (default 500), Quarterly Fee (default 1400)
+ * 6. Branch Status: Display-only (Active on create; existing status on edit)
+ *
+ * Non-displayed Android fields (`cityCode`, `country`, `openingDate`, `halfYearlyFee`,
+ * `annuallyFee`, extra `assignedShihanUids.slice(1)`, `status`) are preserved untouched on Edit.
+ */
+
 interface DojoFormValues {
   name: string;
   shortName: string;
+  headInstructor: string;
   address: string;
   locality: string;
-  city: string;
-  cityCode: string;
-  state: string;
-  country: string;
   postalCode: string;
+  city: string;
+  state: string;
   contactNumber: string;
   email: string;
-  openingDate: string;
-  status: DojoStatus;
   monthlyFee: string;
   quarterlyFee: string;
-  halfYearlyFee: string;
-  annuallyFee: string;
 }
 
 function buildInitialDojoValues(dojo: Dojo | null): DojoFormValues {
@@ -44,55 +50,39 @@ function buildInitialDojoValues(dojo: Dojo | null): DojoFormValues {
     return {
       name: '',
       shortName: '',
+      headInstructor: '',
       address: '',
       locality: '',
-      city: 'Chennai',
-      cityCode: '',
-      state: 'Tamil Nadu',
-      country: 'India',
       postalCode: '',
+      city: 'Chennai',
+      state: 'Tamil Nadu',
       contactNumber: '',
       email: '',
-      openingDate: '',
-      status: 'active',
       monthlyFee: '500',
       quarterlyFee: '1400',
-      halfYearlyFee: '2700',
-      annuallyFee: '5000',
     };
   }
 
   return {
     name: dojo.name ?? '',
-    shortName: dojo.shortName ?? '',
+    shortName: (dojo.shortName ?? '').toUpperCase(),
+    headInstructor: dojo.assignedShihanUids?.[0] ?? '',
     address: dojo.address ?? '',
     locality: dojo.locality ?? '',
-    city: dojo.city ?? '',
-    cityCode: dojo.cityCode ?? '',
-    state: dojo.state ?? '',
-    country: dojo.country ?? '',
     postalCode: dojo.postalCode ?? '',
+    city: dojo.city ?? '',
+    state: dojo.state ?? '',
     contactNumber: dojo.contactNumber ?? '',
     email: dojo.email ?? '',
-    openingDate: dojo.openingDate ?? '',
-    status: dojo.apiStatus ?? (dojo.status === 'Inactive' ? 'inactive' : 'active'),
     monthlyFee: dojo.monthlyFee !== undefined ? String(dojo.monthlyFee) : '',
     quarterlyFee:
       dojo.quarterlyFee !== undefined ? String(dojo.quarterlyFee) : '',
-    halfYearlyFee:
-      dojo.halfYearlyFee !== undefined ? String(dojo.halfYearlyFee) : '',
-    annuallyFee: dojo.annuallyFee !== undefined ? String(dojo.annuallyFee) : '',
   };
 }
 
 type DojoFieldErrors = Partial<
   Record<
-    | 'name'
-    | 'email'
-    | 'monthlyFee'
-    | 'quarterlyFee'
-    | 'halfYearlyFee'
-    | 'annuallyFee',
+    'name' | 'shortName' | 'locality' | 'email' | 'monthlyFee' | 'quarterlyFee',
     string
   >
 >;
@@ -100,39 +90,31 @@ type DojoFieldErrors = Partial<
 interface DojoFeeBaseline {
   monthlyFee?: number;
   quarterlyFee?: number;
-  halfYearlyFee?: number;
-  annuallyFee?: number;
 }
 
-const DOJO_STRING_KEYS: ReadonlyArray<
+const DOJO_VISIBLE_STRING_KEYS: ReadonlyArray<
   keyof Pick<
     UpdateDojoRequest,
     | 'name'
     | 'shortName'
     | 'address'
     | 'locality'
-    | 'city'
-    | 'cityCode'
-    | 'state'
-    | 'country'
     | 'postalCode'
+    | 'city'
+    | 'state'
     | 'contactNumber'
     | 'email'
-    | 'openingDate'
   >
 > = [
   'name',
   'shortName',
   'address',
   'locality',
-  'city',
-  'cityCode',
-  'state',
-  'country',
   'postalCode',
+  'city',
+  'state',
   'contactNumber',
   'email',
-  'openingDate',
 ];
 
 function buildFeeBaseline(dojo: Dojo | null): DojoFeeBaseline {
@@ -140,15 +122,26 @@ function buildFeeBaseline(dojo: Dojo | null): DojoFeeBaseline {
   return {
     monthlyFee: dojo.monthlyFee,
     quarterlyFee: dojo.quarterlyFee,
-    halfYearlyFee: dojo.halfYearlyFee,
-    annuallyFee: dojo.annuallyFee,
   };
+}
+
+function buildUpdatedAssignedShihanUids(
+  nextHeadInstructor: string,
+  existingUids: string[],
+): string[] {
+  const trimmed = nextHeadInstructor.trim();
+  const tail = existingUids.slice(1);
+  if (!trimmed) {
+    return tail;
+  }
+  return [trimmed, ...tail];
 }
 
 interface DojoFormDrawerProps {
   open: boolean;
   mode: 'create' | 'edit';
   dojo: Dojo | null;
+  existingDojos: Dojo[];
   service: DojoFlowDataService;
   orgId: string;
   currencySymbol: string;
@@ -168,6 +161,7 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
   open,
   mode,
   dojo,
+  existingDojos,
   service,
   orgId,
   currencySymbol,
@@ -187,6 +181,9 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
   );
   const [feeBaseline, setFeeBaseline] = useState<DojoFeeBaseline>(() =>
     buildFeeBaseline(isEdit ? dojo : null),
+  );
+  const [baselineAssignedUids, setBaselineAssignedUids] = useState<string[]>(
+    () => (isEdit && dojo?.assignedShihanUids ? [...dojo.assignedShihanUids] : []),
   );
   const [values, setValues] = useState<DojoFormValues>(() =>
     buildInitialDojoValues(isEdit ? dojo : null),
@@ -209,6 +206,9 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
       const freshBaseline = buildInitialDojoValues(targetDojo);
       setBaselineValues(freshBaseline);
       setFeeBaseline(buildFeeBaseline(targetDojo));
+      setBaselineAssignedUids(
+        targetDojo?.assignedShihanUids ? [...targetDojo.assignedShihanUids] : [],
+      );
       setValues(freshBaseline);
       setFieldErrors({});
       setPatchError(null);
@@ -232,69 +232,72 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
       return { patch: {} as UpdateDojoRequest, hasChanges: true };
     }
     const patch: UpdateDojoRequest = {};
-    for (const key of DOJO_STRING_KEYS) {
-      const nextVal = values[key].trim();
-      const prevVal = baselineValues[key].trim();
+    for (const key of DOJO_VISIBLE_STRING_KEYS) {
+      const nextVal =
+        key === 'shortName'
+          ? values[key].trim().toUpperCase()
+          : values[key].trim();
+      const prevVal =
+        key === 'shortName'
+          ? baselineValues[key].trim().toUpperCase()
+          : baselineValues[key].trim();
       if (nextVal !== prevVal) {
         patch[key] = nextVal;
       }
     }
-    if (values.status !== baselineValues.status) {
-      patch.status = values.status;
+
+    if (
+      values.headInstructor.trim() !== baselineValues.headInstructor.trim()
+    ) {
+      patch.assignedShihanUids = buildUpdatedAssignedShihanUids(
+        values.headInstructor,
+        baselineAssignedUids,
+      );
     }
 
     const monthly = resolveEditFeeTier(
       values.monthlyFee,
       feeBaseline.monthlyFee,
-      'Monthly fee',
+      'Monthly Fee',
     );
     if (monthly.changed) patch.monthlyFee = monthly.value;
 
     const quarterly = resolveEditFeeTier(
       values.quarterlyFee,
       feeBaseline.quarterlyFee,
-      'Quarterly fee',
+      'Quarterly Fee',
     );
     if (quarterly.changed) patch.quarterlyFee = quarterly.value;
 
-    const halfYearly = resolveEditFeeTier(
-      values.halfYearlyFee,
-      feeBaseline.halfYearlyFee,
-      'Half-yearly fee',
-    );
-    if (halfYearly.changed) patch.halfYearlyFee = halfYearly.value;
-
-    const annually = resolveEditFeeTier(
-      values.annuallyFee,
-      feeBaseline.annuallyFee,
-      'Annual fee',
-    );
-    if (annually.changed) patch.annuallyFee = annually.value;
-
-    const hasFeeValidationError = Boolean(
-      monthly.error || quarterly.error || halfYearly.error || annually.error,
-    );
+    const hasFeeValidationError = Boolean(monthly.error || quarterly.error);
 
     return {
       patch,
       hasChanges: Object.keys(patch).length > 0 || hasFeeValidationError,
     };
-  }, [isEdit, values, baselineValues, feeBaseline]);
+  }, [isEdit, values, baselineValues, feeBaseline, baselineAssignedUids]);
 
   const updateField = <K extends keyof DojoFormValues>(
     key: K,
-    value: DojoFormValues[K],
+    rawValue: DojoFormValues[K],
   ) => {
-    setValues((prev) => ({ ...prev, [key]: value }));
+    let nextValue = rawValue;
+    if (key === 'shortName') {
+      nextValue = (rawValue as string).toUpperCase() as DojoFormValues[K];
+    } else if (key === 'postalCode') {
+      nextValue = (rawValue as string).slice(0, 10) as DojoFormValues[K];
+    }
+
+    setValues((prev) => ({ ...prev, [key]: nextValue }));
     if (patchError) setPatchError(null);
     if (createSubmit.error) createSubmit.clearError();
     if (
       key === 'name' ||
+      key === 'shortName' ||
+      key === 'locality' ||
       key === 'email' ||
       key === 'monthlyFee' ||
-      key === 'quarterlyFee' ||
-      key === 'halfYearlyFee' ||
-      key === 'annuallyFee'
+      key === 'quarterlyFee'
     ) {
       const errorKey: keyof DojoFieldErrors = key;
       setFieldErrors((prev) => {
@@ -325,39 +328,53 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
 
     const nextFieldErrors: DojoFieldErrors = {};
     const trimmedName = values.name.trim();
+    const trimmedCode = values.shortName.trim().toUpperCase();
+    const trimmedLocality = values.locality.trim();
+
     if (!trimmedName) {
-      nextFieldErrors.name = 'Dojo name is required.';
+      nextFieldErrors.name = 'Branch Full Name is required.';
+    } else {
+      const duplicateName = existingDojos.some(
+        (other) =>
+          other.id !== dojo?.id &&
+          other.name.trim().toLowerCase() === trimmedName.toLowerCase(),
+      );
+      if (duplicateName) {
+        nextFieldErrors.name =
+          'A dojo branch with this name already exists in this organisation.';
+      }
     }
 
-    const emailError = validateOptionalEmail(values.email, 'Branch email');
+    if (!trimmedCode) {
+      nextFieldErrors.shortName = 'Code is required.';
+    } else {
+      const duplicateCode = existingDojos.some(
+        (other) =>
+          other.id !== dojo?.id &&
+          (other.shortName ?? '').trim().toUpperCase() === trimmedCode,
+      );
+      if (duplicateCode) {
+        nextFieldErrors.shortName =
+          'A dojo branch with this code already exists in this organisation.';
+      }
+    }
+
+    if (!trimmedLocality) {
+      nextFieldErrors.locality = 'Locality / Area is required.';
+    }
+
+    const emailError = validateOptionalEmail(values.email, 'Branch Email');
     if (emailError) {
       nextFieldErrors.email = emailError;
     }
 
     if (!isEdit) {
-      const monthly = resolveCreateFeeTier(values.monthlyFee, 'Monthly fee');
-      if (monthly.error) nextFieldErrors.monthlyFee = monthly.error;
-      const quarterly = resolveCreateFeeTier(
-        values.quarterlyFee,
-        'Quarterly fee',
-      );
-      if (quarterly.error) nextFieldErrors.quarterlyFee = quarterly.error;
-      const halfYearly = resolveCreateFeeTier(
-        values.halfYearlyFee,
-        'Half-yearly fee',
-      );
-      if (halfYearly.error) nextFieldErrors.halfYearlyFee = halfYearly.error;
-      const annually = resolveCreateFeeTier(values.annuallyFee, 'Annual fee');
-      if (annually.error) nextFieldErrors.annuallyFee = annually.error;
-
       if (Object.keys(nextFieldErrors).length > 0) {
         const firstMessage =
           nextFieldErrors.name ??
+          nextFieldErrors.shortName ??
+          nextFieldErrors.locality ??
           nextFieldErrors.email ??
-          nextFieldErrors.monthlyFee ??
-          nextFieldErrors.quarterlyFee ??
-          nextFieldErrors.halfYearlyFee ??
-          nextFieldErrors.annuallyFee ??
           'Please correct the highlighted fields.';
         setValidationError(firstMessage, nextFieldErrors);
         return;
@@ -365,24 +382,30 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
 
       if (!service.createDojo) return;
       setFieldErrors({});
+
       const createPayload: CreateDojoRequest = {
         name: trimmedName,
-        status: values.status,
+        shortName: trimmedCode,
+        locality: trimmedLocality,
+        status: 'active',
+        monthlyFee: resolveAndroidDojoFeeOnCreate(values.monthlyFee, 500),
+        quarterlyFee: resolveAndroidDojoFeeOnCreate(values.quarterlyFee, 1400),
       };
-      for (const field of DOJO_STRING_KEYS) {
-        if (field === 'name') continue;
-        const trimmed = values[field].trim();
-        if (trimmed) {
-          createPayload[field] = trimmed;
-        }
+
+      const trimmedHead = values.headInstructor.trim();
+      if (trimmedHead) {
+        createPayload.assignedShihanUids = [trimmedHead];
       }
-      if (monthly.value !== undefined) createPayload.monthlyFee = monthly.value;
-      if (quarterly.value !== undefined)
-        createPayload.quarterlyFee = quarterly.value;
-      if (halfYearly.value !== undefined)
-        createPayload.halfYearlyFee = halfYearly.value;
-      if (annually.value !== undefined)
-        createPayload.annuallyFee = annually.value;
+      if (values.address.trim()) createPayload.address = values.address.trim();
+      if (values.postalCode.trim()) {
+        createPayload.postalCode = values.postalCode.trim().slice(0, 10);
+      }
+      if (values.city.trim()) createPayload.city = values.city.trim();
+      if (values.state.trim()) createPayload.state = values.state.trim();
+      if (values.contactNumber.trim()) {
+        createPayload.contactNumber = values.contactNumber.trim();
+      }
+      if (values.email.trim()) createPayload.email = values.email.trim();
 
       const created = await createSubmit.execute((idempotencyKey) =>
         service.createDojo!(orgId, createPayload, idempotencyKey),
@@ -398,41 +421,29 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
       return;
     }
 
-    // Edit mode validation & PATCH diff
+    // Edit mode validation & diff-only PATCH
     if (!service.updateDojo || !dojo) return;
     const monthly = resolveEditFeeTier(
       values.monthlyFee,
       feeBaseline.monthlyFee,
-      'Monthly fee',
+      'Monthly Fee',
     );
     if (monthly.error) nextFieldErrors.monthlyFee = monthly.error;
     const quarterly = resolveEditFeeTier(
       values.quarterlyFee,
       feeBaseline.quarterlyFee,
-      'Quarterly fee',
+      'Quarterly Fee',
     );
     if (quarterly.error) nextFieldErrors.quarterlyFee = quarterly.error;
-    const halfYearly = resolveEditFeeTier(
-      values.halfYearlyFee,
-      feeBaseline.halfYearlyFee,
-      'Half-yearly fee',
-    );
-    if (halfYearly.error) nextFieldErrors.halfYearlyFee = halfYearly.error;
-    const annually = resolveEditFeeTier(
-      values.annuallyFee,
-      feeBaseline.annuallyFee,
-      'Annual fee',
-    );
-    if (annually.error) nextFieldErrors.annuallyFee = annually.error;
 
     if (Object.keys(nextFieldErrors).length > 0) {
       const firstMessage =
         nextFieldErrors.name ??
+        nextFieldErrors.shortName ??
+        nextFieldErrors.locality ??
         nextFieldErrors.email ??
         nextFieldErrors.monthlyFee ??
         nextFieldErrors.quarterlyFee ??
-        nextFieldErrors.halfYearlyFee ??
-        nextFieldErrors.annuallyFee ??
         'Please correct the highlighted fields.';
       setValidationError(firstMessage, nextFieldErrors);
       return;
@@ -461,23 +472,31 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
     }
   };
 
+  const currencySym = currencySymbol.trim() || '₹';
+  const isCurrentlyInactive = Boolean(
+    isEdit &&
+      dojo &&
+      (dojo.apiStatus === 'inactive' || dojo.status === 'Inactive'),
+  );
+
   return (
     <FormDrawer
       open={open}
-      title={isEdit ? `Edit Dojo — ${dojo?.name}` : 'Add New Dojo'}
+      title={isEdit ? 'Edit Dojo Branch' : 'Establish New Dojo Branch'}
       subtitle={
         isEdit
-          ? 'Update branch profile, fee tiers, status, or emblem.'
+          ? `Updating ${dojo?.name ?? 'branch'} · Synchronised with DojoFLOW Android`
           : 'Creates a new dojo branch with idempotent retry protection.'
       }
       submitting={submitting}
       error={activeError}
-      submitLabel={isEdit ? 'Save Dojo Changes' : 'Create Dojo'}
+      submitLabel={isEdit ? 'Save Dojo Branch' : 'Establish Dojo Branch'}
       submitDisabled={!canWrite || (isEdit && !editDiffState.hasChanges)}
       formId="dojo-form"
       onClose={onClose}
     >
       <div className="space-y-6">
+        {/* Section 1: Dojo Brand Logo */}
         {isEdit && dojo ? (
           <MediaUploader
             service={service}
@@ -487,14 +506,16 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
             dojoId={dojo.id}
             currentMediaUrl={dojo.logoUrl}
             fallbackText={dojo.name}
-            label="Dojo Branch Logo"
+            label="Dojo Brand Logo"
+            mediaLabel="Logo"
             disabled={!canWrite || submitting}
             refreshKey={mediaVersion}
             onUploaded={() => onLogoUploaded()}
           />
         ) : (
           <div className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3.5 py-2.5 text-[12px] text-[#555B6A]">
-            You can upload a Dojo logo immediately after creating the branch.
+            <span className="font-semibold text-[#20232B]">Dojo Brand Logo:</span>{' '}
+            You can upload a Dojo logo immediately after establishing the branch.
           </div>
         )}
 
@@ -504,7 +525,7 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
           className="space-y-6"
           noValidate
         >
-          {/* Section 1: Dojo Identity */}
+          {/* Section 2: Branch Identity */}
           <fieldset className="space-y-3.5" disabled={submitting || !canWrite}>
             <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
               Branch Identity
@@ -513,7 +534,7 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="dojo-name" className={LABEL_CLASS}>
-                  Dojo Name <span className="text-[#C9212B]">*</span>
+                  Branch Full Name <span className="text-[#C9212B]">*</span>
                 </label>
                 <input
                   id="dojo-name"
@@ -535,81 +556,60 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
 
               <div>
                 <label htmlFor="dojo-shortName" className={LABEL_CLASS}>
-                  Short Name
+                  Code <span className="text-[#C9212B]">*</span>
                 </label>
                 <input
                   id="dojo-shortName"
                   type="text"
                   maxLength={50}
+                  required
+                  aria-invalid={Boolean(fieldErrors.shortName)}
                   value={values.shortName}
                   onChange={(e) => updateField('shortName', e.target.value)}
                   placeholder="e.g. ADY"
-                  className={INPUT_CLASS}
+                  className={`${
+                    fieldErrors.shortName ? INPUT_ERROR_CLASS : INPUT_CLASS
+                  } uppercase`}
                 />
+                {fieldErrors.shortName && (
+                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                    {fieldErrors.shortName}
+                  </p>
+                )}
               </div>
 
               <div>
-                <label htmlFor="dojo-cityCode" className={LABEL_CLASS}>
-                  City Code
+                <label htmlFor="dojo-headInstructor" className={LABEL_CLASS}>
+                  Head Instructor
                 </label>
                 <input
-                  id="dojo-cityCode"
+                  id="dojo-headInstructor"
                   type="text"
-                  maxLength={30}
-                  value={values.cityCode}
-                  onChange={(e) => updateField('cityCode', e.target.value)}
-                  placeholder="e.g. MAA"
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="dojo-openingDate" className={LABEL_CLASS}>
-                  Opening Date
-                </label>
-                <input
-                  id="dojo-openingDate"
-                  type="text"
-                  maxLength={100}
-                  value={values.openingDate}
-                  onChange={(e) => updateField('openingDate', e.target.value)}
-                  placeholder="e.g. 2024-06-01"
-                  className={INPUT_CLASS}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="dojo-status" className={LABEL_CLASS}>
-                  Operating Status
-                </label>
-                <select
-                  id="dojo-status"
-                  value={values.status}
+                  maxLength={150}
+                  value={values.headInstructor}
                   onChange={(e) =>
-                    updateField('status', e.target.value as DojoStatus)
+                    updateField('headInstructor', e.target.value)
                   }
+                  placeholder="e.g. Shihan Rajeshwar"
                   className={INPUT_CLASS}
-                >
-                  <option value="active">Active (Operating)</option>
-                  <option value="inactive">Inactive (Archived)</option>
-                </select>
+                />
               </div>
             </div>
           </fieldset>
 
-          {/* Section 2: Location & Contact */}
+          {/* Section 3: Facility & Location */}
           <fieldset
             className="space-y-3.5 border-t border-[#EFECE6] pt-5"
             disabled={submitting || !canWrite}
           >
             <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
-              Location &amp; Contact
+              Facility &amp; Location
             </legend>
 
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="dojo-address" className={LABEL_CLASS}>
-                  Street Address
+                  Facility / Building Address
                 </label>
                 <input
                   id="dojo-address"
@@ -623,16 +623,40 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
 
               <div>
                 <label htmlFor="dojo-locality" className={LABEL_CLASS}>
-                  Locality / Neighbourhood
+                  Locality / Area <span className="text-[#C9212B]">*</span>
                 </label>
                 <input
                   id="dojo-locality"
                   type="text"
                   maxLength={100}
+                  required
+                  aria-invalid={Boolean(fieldErrors.locality)}
                   value={values.locality}
                   onChange={(e) => updateField('locality', e.target.value)}
                   placeholder="e.g. Adyar"
-                  className={INPUT_CLASS}
+                  className={
+                    fieldErrors.locality ? INPUT_ERROR_CLASS : INPUT_CLASS
+                  }
+                />
+                {fieldErrors.locality && (
+                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                    {fieldErrors.locality}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label htmlFor="dojo-postalCode" className={LABEL_CLASS}>
+                  PIN Code
+                </label>
+                <input
+                  id="dojo-postalCode"
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={10}
+                  value={values.postalCode}
+                  onChange={(e) => updateField('postalCode', e.target.value)}
+                  className={`${INPUT_CLASS} tabular-nums`}
                 />
               </div>
 
@@ -663,38 +687,22 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
                   className={INPUT_CLASS}
                 />
               </div>
+            </div>
+          </fieldset>
 
-              <div>
-                <label htmlFor="dojo-country" className={LABEL_CLASS}>
-                  Country
-                </label>
-                <input
-                  id="dojo-country"
-                  type="text"
-                  maxLength={100}
-                  value={values.country}
-                  onChange={(e) => updateField('country', e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </div>
+          {/* Section 4: Contact Information */}
+          <fieldset
+            className="space-y-3.5 border-t border-[#EFECE6] pt-5"
+            disabled={submitting || !canWrite}
+          >
+            <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+              Contact Information
+            </legend>
 
-              <div>
-                <label htmlFor="dojo-postalCode" className={LABEL_CLASS}>
-                  Postal / PIN Code
-                </label>
-                <input
-                  id="dojo-postalCode"
-                  type="text"
-                  maxLength={30}
-                  value={values.postalCode}
-                  onChange={(e) => updateField('postalCode', e.target.value)}
-                  className={INPUT_CLASS}
-                />
-              </div>
-
+            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
                 <label htmlFor="dojo-contactNumber" className={LABEL_CLASS}>
-                  Contact Number
+                  Contact Phone
                 </label>
                 <input
                   id="dojo-contactNumber"
@@ -706,7 +714,7 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
                 />
               </div>
 
-              <div className="sm:col-span-2">
+              <div>
                 <label htmlFor="dojo-email" className={LABEL_CLASS}>
                   Branch Email
                 </label>
@@ -717,8 +725,9 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
                   aria-invalid={Boolean(fieldErrors.email)}
                   value={values.email}
                   onChange={(e) => updateField('email', e.target.value)}
-                  placeholder="e.g. adyar@dojo.org"
-                  className={fieldErrors.email ? INPUT_ERROR_CLASS : INPUT_CLASS}
+                  className={
+                    fieldErrors.email ? INPUT_ERROR_CLASS : INPUT_CLASS
+                  }
                 />
                 {fieldErrors.email && (
                   <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
@@ -729,27 +738,24 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
             </div>
           </fieldset>
 
-          {/* Section 3: Fee Tiers */}
+          {/* Section 5: Standard Fee Structure (Monthly & Quarterly only per Android) */}
           <fieldset
             className="space-y-3.5 border-t border-[#EFECE6] pt-5"
             disabled={submitting || !canWrite}
           >
             <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
-              Tuition Fee Plans ({currencySymbol.trim() || '₹'})
+              Standard Fee Structure
             </legend>
-            <p className="text-[12px] text-[#7B8190]">
-              Standard branch fee tiers used across web and mobile. Leave blank
-              or enter 0 to set a tier to {currencySymbol.trim() || '₹'}0.
-            </p>
 
             <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
               <div>
                 <label htmlFor="dojo-monthlyFee" className={LABEL_CLASS}>
-                  Monthly Fee ({currencySymbol.trim() || '₹'})
+                  Monthly Fee ({currencySym})
                 </label>
                 <input
                   id="dojo-monthlyFee"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   step="any"
                   aria-invalid={Boolean(fieldErrors.monthlyFee)}
@@ -768,11 +774,12 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
 
               <div>
                 <label htmlFor="dojo-quarterlyFee" className={LABEL_CLASS}>
-                  Quarterly Fee ({currencySymbol.trim() || '₹'})
+                  Quarterly Fee ({currencySym})
                 </label>
                 <input
                   id="dojo-quarterlyFee"
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   step="any"
                   aria-invalid={Boolean(fieldErrors.quarterlyFee)}
@@ -788,54 +795,31 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
                   </p>
                 )}
               </div>
-
-              <div>
-                <label htmlFor="dojo-halfYearlyFee" className={LABEL_CLASS}>
-                  Half-Yearly Fee ({currencySymbol.trim() || '₹'})
-                </label>
-                <input
-                  id="dojo-halfYearlyFee"
-                  type="number"
-                  min={0}
-                  step="any"
-                  aria-invalid={Boolean(fieldErrors.halfYearlyFee)}
-                  value={values.halfYearlyFee}
-                  onChange={(e) => updateField('halfYearlyFee', e.target.value)}
-                  className={`${
-                    fieldErrors.halfYearlyFee ? INPUT_ERROR_CLASS : INPUT_CLASS
-                  } tabular-nums`}
-                />
-                {fieldErrors.halfYearlyFee && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
-                    {fieldErrors.halfYearlyFee}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label htmlFor="dojo-annuallyFee" className={LABEL_CLASS}>
-                  Annual Fee ({currencySymbol.trim() || '₹'})
-                </label>
-                <input
-                  id="dojo-annuallyFee"
-                  type="number"
-                  min={0}
-                  step="any"
-                  aria-invalid={Boolean(fieldErrors.annuallyFee)}
-                  value={values.annuallyFee}
-                  onChange={(e) => updateField('annuallyFee', e.target.value)}
-                  className={`${
-                    fieldErrors.annuallyFee ? INPUT_ERROR_CLASS : INPUT_CLASS
-                  } tabular-nums`}
-                />
-                {fieldErrors.annuallyFee && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
-                    {fieldErrors.annuallyFee}
-                  </p>
-                )}
-              </div>
             </div>
           </fieldset>
+
+          {/* Section 6: Branch Status (Display-only per Android) */}
+          <div className="border-t border-[#EFECE6] pt-5">
+            <p className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+              Branch Status
+            </p>
+            <div className="mt-2.5 flex items-center justify-between rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3.5 py-2.5 text-[12.5px]">
+              <span className="font-semibold text-[#555B6A]">Current Status</span>
+              <span
+                className={`font-bold ${
+                  isCurrentlyInactive ? 'text-[#7B8190]' : 'text-[#1F7A4D]'
+                }`}
+              >
+                {isCurrentlyInactive ? 'INACTIVE (Archived)' : 'ACTIVE'}
+              </span>
+            </div>
+            {isEdit && (
+              <p className="mt-1.5 text-[11.5px] text-[#7B8190]">
+                Status is display-only here. Use Archive or Reactivate from the
+                Dojos list to change branch status.
+              </p>
+            )}
+          </div>
         </form>
       </div>
     </FormDrawer>

@@ -1,17 +1,26 @@
 import { DojoFlowDataMode } from '../config/env';
 import {
   ApiRecord,
+  AttendanceSessionDto,
+  CreateAnnouncementRequest,
+  CreateAttendanceRequest,
   CreateDojoRequest,
+  CreatePaymentRequest,
+  CreateScheduleRequest,
   CreateStudentRequest,
+  CreateTournamentRequest,
   ListStatusFilter,
   MediaUploadItem,
   MediaUploadRequest,
   ReportResponse,
   ReportType,
   SessionOrganizationSummary,
+  UpdateAttendanceRequest,
   UpdateDojoRequest,
   UpdateOrganizationRequest,
+  UpdateScheduleRequest,
   UpdateStudentRequest,
+  UpdateTournamentRequest,
 } from '../types/api';
 import {
   AdminProfile,
@@ -203,4 +212,100 @@ export interface DojoFlowDataService {
     payload: UpdateStudentRequest,
     signal?: AbortSignal,
   ): Promise<StudentRecord>;
+
+  /* ------------------------------------------------------------------------ */
+  /* Android Form Parity Operations (Implemented ONLY in live API mode)       */
+  /* ------------------------------------------------------------------------ */
+
+  /** Paginated fetch of active students in a dojo (or org) for Attendance & Payments */
+  getAllStudentsInScope?(
+    selectedDojoId: string,
+    orgId: string,
+    options?: { status?: 'active' | 'inactive'; maxRecords?: number; signal?: AbortSignal },
+  ): Promise<StudentRecord[]>;
+
+  /** Idempotent Tournament creation via POST /v1/organizations/:orgId/tournaments */
+  createTournament?(
+    orgId: string,
+    payload: CreateTournamentRequest,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<{ item: GradingOrTournamentEvent; replayed: boolean }>;
+
+  /** Diff-only Tournament update via PATCH /v1/organizations/:orgId/tournaments/:tournamentId */
+  updateTournament?(
+    orgId: string,
+    tournamentId: string,
+    payload: UpdateTournamentRequest,
+    signal?: AbortSignal,
+  ): Promise<GradingOrTournamentEvent>;
+
+  /** Idempotent Class Schedule creation via POST /v1/organizations/:orgId/schedules */
+  createSchedule?(
+    orgId: string,
+    payload: CreateScheduleRequest,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<{ item: ClassSession; replayed: boolean }>;
+
+  /** Diff-only Class Schedule update via PATCH /v1/organizations/:orgId/schedules/:scheduleId */
+  updateSchedule?(
+    orgId: string,
+    scheduleId: string,
+    payload: UpdateScheduleRequest,
+    signal?: AbortSignal,
+  ): Promise<ClassSession>;
+
+  /** Idempotent Announcement / Class Notice creation via POST /v1/organizations/:orgId/announcements */
+  createAnnouncement?(
+    orgId: string,
+    payload: CreateAnnouncementRequest,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<{ item: AnnouncementRecord; replayed: boolean }>;
+
+  /** Exhaustively paginated schedules list for Attendance schedule selection (no 50-record cap) */
+  getAllSchedulesInScope?(
+    selectedDojoId: string,
+    orgId: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<{ items: ClassSession[]; complete: boolean }>;
+
+  /** Raw Attendance sessions list for matching existing session by (dojoId, classId, date) */
+  getAttendanceSessions?(
+    selectedDojoId: string,
+    orgId: string,
+    options?: ServiceRequestOptions,
+  ): Promise<PaginatedResult<AttendanceSessionDto>>;
+
+  /** Exhaustively paginated raw Attendance sessions list for reliable POST vs PATCH lookup */
+  getAllAttendanceSessionsInScope?(
+    selectedDojoId: string,
+    orgId: string,
+    options?: { signal?: AbortSignal },
+  ): Promise<{ items: AttendanceSessionDto[]; complete: boolean }>;
+
+  /** Idempotent Attendance session creation via POST /v1/organizations/:orgId/attendance */
+  createAttendance?(
+    orgId: string,
+    payload: CreateAttendanceRequest,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<{ item: AttendanceSessionDto; replayed: boolean }>;
+
+  /** Attendance session update via PATCH /v1/organizations/:orgId/attendance/:sessionId */
+  updateAttendance?(
+    orgId: string,
+    sessionId: string,
+    payload: UpdateAttendanceRequest,
+    signal?: AbortSignal,
+  ): Promise<AttendanceSessionDto>;
+
+  /** Idempotent Fee Payment creation via POST /v1/organizations/:orgId/payments */
+  createPayment?(
+    orgId: string,
+    payload: CreatePaymentRequest,
+    idempotencyKey: string,
+    signal?: AbortSignal,
+  ): Promise<{ item: FeeLedgerItem; replayed: boolean }>;
 }

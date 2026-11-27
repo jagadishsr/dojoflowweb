@@ -1,18 +1,213 @@
 import type {
+  Currency,
   FeePeriod,
+  PaymentMethod,
   StudentStatus,
   UpdateStudentRequest,
 } from '../types/api';
 import type { StudentRecord } from '../types/viewModels';
+import { parseStrictCalendarDate } from './formatters';
 
 /**
- * Shared client-side form validation helpers for DojoFLOW Web administration forms.
- * Keeps error copy consistent and prevents invalid inputs from being sent to the API.
+ * Shared client-side form constants & validation helpers for DojoFLOW Web.
+ * Aligned strictly with `ANDROID_FORM_SPECIFICATION.md` so Web forms mirror
+ * Android labels, choices, defaults, validation rules, and stored formats.
  */
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const MAX_EMAIL_LENGTH = 200;
 const MAX_URL_LENGTH = 300;
+
+/**
+ * Backend `functions/src/api/schema.ts` maximum character limits
+ * (from DOJOFLOW_WEB_INTEGRATION_REFERENCE.md Section 3).
+ */
+export const BACKEND_MAX_LENGTHS = {
+  organisationDescription: 500,
+  tournamentTitle: 150,
+  tournamentDescription: 500,
+  noticeTitle: 150,
+  noticeMessage: 5000,
+  scheduleTitle: 150,
+  entriesJson: 5000,
+} as const;
+
+/**
+ * Currencies explicitly supported by the backend Management API `Currency` type
+ * (`DOJOFLOW_WEB_INTEGRATION_REFERENCE.md` Section 3). AUD is not in this list.
+ */
+export const BACKEND_SUPPORTED_CURRENCIES: readonly Currency[] = [
+  'INR',
+  'USD',
+  'EUR',
+  'GBP',
+  'AED',
+  'SGD',
+  'JPY',
+];
+
+export function isBackendSupportedCurrency(code: string): code is Currency {
+  return (BACKEND_SUPPORTED_CURRENCIES as readonly string[]).includes(
+    code.trim().toUpperCase(),
+  );
+}
+
+export function validateMaxLength(
+  raw: string,
+  maxLength: number,
+  fieldLabel: string,
+): string | null {
+  const trimmed = raw.trim();
+  if (trimmed.length > maxLength) {
+    return `${fieldLabel} must be ${maxLength} characters or fewer (currently ${trimmed.length}).`;
+  }
+  return null;
+}
+
+export function validateEntriesJsonMaxLength(entriesJson: string): string | null {
+  if (entriesJson.length > BACKEND_MAX_LENGTHS.entriesJson) {
+    return `Weekly schedule data is too large (${entriesJson.length} of ${BACKEND_MAX_LENGTHS.entriesJson} maximum characters). Reduce the number of sessions or shorten activity titles before saving.`;
+  }
+  return null;
+}
+
+export function validateOrganisationCurrencyChange(
+  nextCurrency: string,
+  baselineCurrency: string,
+): string | null {
+  const next = nextCurrency.trim();
+  const baseline = baselineCurrency.trim();
+  if (!next || next === baseline) return null;
+  if (!isBackendSupportedCurrency(next)) {
+    return `Currency "${next}" is not supported by the current Management API (supported: ${BACKEND_SUPPORTED_CURRENCIES.join(', ')}). Backend schema support is pending.`;
+  }
+  return null;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Android Exact Choice Lists (from ANDROID_FORM_SPECIFICATION.md)            */
+/* -------------------------------------------------------------------------- */
+
+/** EditOrganisationDialog (Section 1.2) — 7 chips, includes AUD & GBP before EUR */
+export const ORG_EDIT_CURRENCIES: readonly { code: string; label: string }[] = [
+  { code: 'INR', label: 'INR (₹)' },
+  { code: 'USD', label: 'USD ($)' },
+  { code: 'GBP', label: 'GBP (£)' },
+  { code: 'EUR', label: 'EUR (€)' },
+  { code: 'AED', label: 'AED' },
+  { code: 'SGD', label: 'SGD (S$)' },
+  { code: 'AUD', label: 'AUD (A$)' },
+];
+
+/** SettingsScreen SupportedCurrencies (Section 9) — 7 radio choices, includes JPY, no AUD */
+export const SETTINGS_SUPPORTED_CURRENCIES: readonly {
+  code: Currency;
+  label: string;
+}[] = [
+  { code: 'INR', label: 'INR (₹) — Indian Rupee' },
+  { code: 'USD', label: 'USD ($) — US Dollar' },
+  { code: 'EUR', label: 'EUR (€) — Euro' },
+  { code: 'GBP', label: 'GBP (£) — British Pound' },
+  { code: 'AED', label: 'AED — UAE Dirham' },
+  { code: 'SGD', label: 'SGD (S$) — Singapore Dollar' },
+  { code: 'JPY', label: 'JPY (¥) — Japanese Yen' },
+];
+
+/** SettingsScreen AppLanguage (Section 9) — 7 radio choices */
+export const ANDROID_APP_LANGUAGES: readonly string[] = [
+  'English',
+  'Tamil',
+  'Hindi',
+  'Telugu',
+  'Kannada',
+  'Malayalam',
+  'Marathi',
+];
+
+/** SettingsScreen WhatsApp Template Settings (Section 1.3) — exact local fallbacks */
+export const WHATSAPP_TEMPLATE_FALLBACKS = {
+  affiliation: 'Member of World JKA Karate Association (WJKA)',
+  announcementGreeting: 'Dear parents & students,',
+  defaultUniform: 'Full Gi with respective belts',
+  defaultItemsToBring: 'Water bottle, Karate diary',
+  announcementClosing: 'Thank you,',
+} as const;
+
+/** StudentsScreen.StitchStudentRegistrationDialog (Section 3.1) — exact Gender chips */
+export const ANDROID_STUDENT_GENDERS = ['Male', 'Female', 'Other'] as const;
+
+/** StudentsScreen.StitchStudentRegistrationDialog (Section 3.1) — exact Belt chips */
+export const ANDROID_STUDENT_BELT_CHIPS: readonly string[] = [
+  'White (9th Kyu)',
+  'Yellow (8th Kyu)',
+  'Orange',
+  'Green',
+  'Blue',
+  'Purple',
+  'Brown',
+  'Black',
+];
+
+/** Backward-compatible alias */
+export const STANDARD_KARATE_BELTS = ANDROID_STUDENT_BELT_CHIPS;
+
+/** StudentsScreen.StitchStudentRegistrationDialog (Section 3.1) — exact Training Mode chips */
+export const ANDROID_TRAINING_MODES: readonly {
+  value: 'DOJO' | 'PRIVATE' | 'ONLINE';
+  label: string;
+}[] = [
+  { value: 'DOJO', label: 'Dojo Regular' },
+  { value: 'PRIVATE', label: 'Private 1-on-1' },
+  { value: 'ONLINE', label: 'Online' },
+];
+
+/** StudentsScreen.StitchStudentRegistrationDialog (Section 3.1) — exact Quick Tuition Plan chips */
+export const ANDROID_QUICK_TUITION_PLANS: readonly string[] = [
+  'Monthly',
+  'Quarterly',
+  'Annual',
+];
+
+/** API Payment FeePeriod options */
+export const STANDARD_FEE_PLANS: readonly FeePeriod[] = [
+  'Monthly',
+  'Quarterly',
+  'Half-yearly',
+  'Annually',
+];
+
+/** FeesScreen.RecordPaymentDialog (Section 7.1) — exact Payment Method chips */
+export const ANDROID_PAYMENT_METHODS: readonly PaymentMethod[] = [
+  'UPI',
+  'Cash',
+  'Bank Transfer',
+  'Cheque',
+  'Other',
+];
+
+/** WeeklySessionEditor (Section 5.3) — exact quick activity suggestions */
+export const WEEKLY_SESSION_ACTIVITY_SUGGESTIONS: readonly string[] = [
+  'Special Class',
+  'Nunchakku & Kata',
+  'Silambam',
+  'Kata & Kumite',
+  'Regular Karate',
+];
+
+/** SchedulesScreen (Section 5.1) — exact Weekday chips */
+export const SCHEDULE_WEEKDAYS: readonly string[] = [
+  'Mon',
+  'Tue',
+  'Wed',
+  'Thu',
+  'Fri',
+  'Sat',
+  'Sun',
+];
+
+/* -------------------------------------------------------------------------- */
+/* General Validators                                                         */
+/* -------------------------------------------------------------------------- */
 
 export function validateOptionalEmail(
   raw: string,
@@ -27,6 +222,33 @@ export function validateOptionalEmail(
     return `${fieldLabel} must be a valid email address (for example, admin@dojo.org).`;
   }
   return null;
+}
+
+/**
+ * Matches Android `EditOrganisationDialog` website validation (Section 1.2):
+ * if nonblank, must start with `http://` or `https://`, or contain a dot.
+ */
+export function validateOptionalAndroidWebsite(
+  raw: string,
+  fieldLabel = 'Website',
+): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.length > MAX_URL_LENGTH) {
+    return `${fieldLabel} must be ${MAX_URL_LENGTH} characters or fewer.`;
+  }
+  if (/\s/.test(trimmed)) {
+    return `${fieldLabel} must not contain spaces.`;
+  }
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith('http://') ||
+    lower.startsWith('https://') ||
+    trimmed.includes('.')
+  ) {
+    return null;
+  }
+  return `${fieldLabel} must start with http:// or https://, or contain a domain dot (for example, https://youracademy.org).`;
 }
 
 export function validateOptionalHttpUrl(
@@ -61,21 +283,10 @@ export function validateOptionalHttpUrl(
   return null;
 }
 
-/**
- * Consistent empty/zero fee tier semantics for DojoFLOW Web + Android:
- *
- * - The HTTPS Management API and Android Firestore `Dojo` model store fee tiers
- *   as non-negative finite numbers and reject `null` (422 VALIDATION_ERROR).
- * - Empty input (`""`) represents intentionally cleared / no fee (`0`).
- * - In Create mode, clearing a prefilled default fee sends `0` explicitly so the
- *   backend does not re-apply server defaults (500/1400/2700/5000).
- * - In Edit mode:
- *     - Clearing an existing positive fee (e.g. `500` -> `""`) diffs to `0` and
- *       explicitly sends `0` in PATCH.
- *     - Leaving an already unset (`undefined`) or `0` fee empty does NOT mark
- *       the field dirty (omitted from PATCH).
- *     - Explicitly typing `"0"` on a previously unset (`undefined`) fee sends `0`.
- */
+/* -------------------------------------------------------------------------- */
+/* Dojo Fee Parsing Helpers                                                   */
+/* -------------------------------------------------------------------------- */
+
 export function parseDojoFeeInput(
   raw: string,
   label: string,
@@ -94,13 +305,27 @@ export function parseDojoFeeInput(
   return { value: parsed, isEmpty: false };
 }
 
+/**
+ * Matches Android `AddDojoDialog` fee parsing (Section 2.1):
+ * Monthly defaults to 500, Quarterly defaults to 1400; blank or unparseable falls back to default on create.
+ */
+export function resolveAndroidDojoFeeOnCreate(
+  raw: string,
+  fallbackDefault: number,
+): number {
+  const trimmed = raw.trim();
+  if (!trimmed) return fallbackDefault;
+  const parsed = Number(trimmed);
+  if (!Number.isFinite(parsed) || parsed < 0) return fallbackDefault;
+  return parsed;
+}
+
 export function resolveCreateFeeTier(
   raw: string,
   label: string,
 ): { value?: number; error?: string } {
   const parsed = parseDojoFeeInput(raw, label);
   if (parsed.error) return { error: parsed.error };
-  // Empty input intentionally sets fee tier to 0 so server defaults are not re-applied
   return { value: parsed.isEmpty ? 0 : parsed.value };
 }
 
@@ -113,7 +338,6 @@ export function resolveEditFeeTier(
   if (parsed.error) return { changed: false, error: parsed.error };
 
   if (parsed.isEmpty) {
-    // Clearing an existing positive fee sets it explicitly to 0
     if (baseline !== undefined && baseline !== 0) {
       return { changed: true, value: 0 };
     }
@@ -127,31 +351,8 @@ export function resolveEditFeeTier(
 }
 
 /* -------------------------------------------------------------------------- */
-/* Milestone 2: Student Validation, Diff Builder & Duplicate Advisory Helpers */
+/* Date, Age & Time Helpers                                                   */
 /* -------------------------------------------------------------------------- */
-
-export const STANDARD_KARATE_BELTS: readonly string[] = [
-  'White Belt',
-  'Yellow Belt',
-  'Orange Belt',
-  'Green Belt',
-  'Blue Belt',
-  'Purple Belt',
-  'Brown Belt',
-  'Brown Belt (3rd Kyu)',
-  'Brown Belt (2nd Kyu)',
-  'Brown Belt (1st Kyu)',
-  'Black Belt (1st Dan)',
-  'Black Belt (2nd Dan)',
-  'Black Belt (3rd Dan)',
-];
-
-export const STANDARD_FEE_PLANS: readonly FeePeriod[] = [
-  'Monthly',
-  'Quarterly',
-  'Half-yearly',
-  'Annually',
-];
 
 const PHONE_CHAR_PATTERN = /^[0-9+\-()\s]+$/;
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -178,24 +379,16 @@ export function validateOptionalPhone(
 export function isValidIsoDateString(value: string): boolean {
   const match = ISO_DATE_PATTERN.exec(value);
   if (!match) return false;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
-    return false;
-  }
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
+  return parseStrictCalendarDate(value) !== null;
+}
+
+export function isValidCalendarDateString(value: string): boolean {
+  return parseStrictCalendarDate(value) !== null;
 }
 
 /**
- * Validates optional YYYY-MM-DD dates while preserving unmodified legacy
- * non-ISO Android date strings during Edit mode so admins are not blocked
- * from editing unrelated student fields.
+ * Validates optional dates (`YYYY-MM-DD` or Android `DD-MM-YYYY`) while preserving
+ * unmodified legacy date strings during Edit mode.
  */
 export function validateOptionalIsoDate(
   raw: string,
@@ -207,19 +400,26 @@ export function validateOptionalIsoDate(
   if (baseline !== undefined && trimmed === baseline.trim()) {
     return null;
   }
-  if (!isValidIsoDateString(trimmed)) {
-    return `${fieldLabel} must be a valid date in YYYY-MM-DD format.`;
+  if (!isValidCalendarDateString(trimmed)) {
+    return `${fieldLabel} must be a valid calendar date.`;
   }
   return null;
 }
 
+/**
+ * Computes age in full years from either `DD-MM-YYYY` or `YYYY-MM-DD`.
+ */
 export function computeAgeFromDateOfBirth(
   dob: string,
   referenceDate: Date = new Date(),
 ): number | null {
-  const trimmed = dob.trim();
-  if (!isValidIsoDateString(trimmed)) return null;
-  const [year, month, day] = trimmed.split('-').map(Number);
+  const parsed = parseStrictCalendarDate(dob);
+  if (!parsed) return null;
+
+  const year = parsed.getFullYear();
+  const month = parsed.getMonth() + 1;
+  const day = parsed.getDate();
+
   const refYear = referenceDate.getFullYear();
   const refMonth = referenceDate.getMonth() + 1;
   const refDay = referenceDate.getDate();
@@ -279,65 +479,100 @@ export function resolveEditStudentAge(
   return { changed: false };
 }
 
-export const STUDENT_EDITABLE_STRING_KEYS = [
-  'dojoId',
-  'fullName',
-  'currentBelt',
-  'gender',
-  'dateOfBirth',
-  'fatherName',
-  'motherName',
-  'parentGuardianName',
-  'parentGuardianMobile',
-  'studentMobile',
-  'email',
-  'address',
-  'locality',
-  'city',
-  'state',
-  'country',
-  'postalCode',
-  'admissionDate',
-  'trainingType',
-  'trainingMode',
-  'batchClass',
-  'trainingAddress',
-  'trainingLocation',
-  'onlineMeetingInfo',
-  'studentDesignation',
-  'emergencyContact',
-  'notes',
-  'feePlan',
-  'leavingDate',
-  'leavingReason',
-] as const;
+/**
+ * Parses `HH:MM` (24h) or `h:mm AM/PM` into minutes since midnight.
+ */
+export function parseTimeToMinutes(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
 
-export type StudentEditableStringKey =
-  (typeof STUDENT_EDITABLE_STRING_KEYS)[number];
+  const h24 = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+  if (h24) {
+    const hours = Number(h24[1]);
+    const minutes = Number(h24[2]);
+    if (hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59) {
+      return hours * 60 + minutes;
+    }
+    return null;
+  }
 
-export interface StudentFormValues
-  extends Record<StudentEditableStringKey, string> {
-  age: string;
-  status: StudentStatus;
+  const h12 = /^(\d{1,2}):(\d{2})\s*(am|pm)$/i.exec(trimmed);
+  if (h12) {
+    let hours = Number(h12[1]);
+    const minutes = Number(h12[2]);
+    const period = h12[3].toLowerCase();
+    if (hours < 1 || hours > 12 || minutes < 0 || minutes > 59) return null;
+    if (period === 'pm' && hours !== 12) hours += 12;
+    if (period === 'am' && hours === 12) hours = 0;
+    return hours * 60 + minutes;
+  }
+
+  return null;
+}
+
+export function isEndTimeAfterStartTime(start: string, end: string): boolean {
+  const startMin = parseTimeToMinutes(start);
+  const endMin = parseTimeToMinutes(end);
+  if (startMin === null || endMin === null) return false;
+  return endMin > startMin;
 }
 
 /**
- * Computes a minimal diff-only PATCH payload for Student Edit mode.
+ * Maps a student's free-text `feePlan` (e.g. Android's `Annual`) to a valid API `FeePeriod`.
+ */
+export function mapStudentFeePlanToPaymentPeriod(feePlan?: string): FeePeriod {
+  const normalized = (feePlan ?? '').trim().toLowerCase();
+  if (normalized === 'quarterly') return 'Quarterly';
+  if (normalized === 'half-yearly' || normalized === 'half yearly') {
+    return 'Half-yearly';
+  }
+  if (normalized === 'annual' || normalized === 'annually') return 'Annually';
+  return 'Monthly';
+}
+
+/* -------------------------------------------------------------------------- */
+/* Student Form Parity Diff Builder (Section 3.1 — Exact 16-control Subset)   */
+/* -------------------------------------------------------------------------- */
+
+export const ANDROID_STUDENT_VISIBLE_STRING_KEYS = [
+  'dojoId',
+  'fullName',
+  'dateOfBirth',
+  'admissionDate',
+  'gender',
+  'currentBelt',
+  'parentGuardianName',
+  'parentGuardianMobile',
+  'email',
+  'trainingMode',
+  'feePlan',
+  'city',
+] as const;
+
+export type AndroidStudentVisibleStringKey =
+  (typeof ANDROID_STUDENT_VISIBLE_STRING_KEYS)[number];
+
+export type StudentFormValues = Record<AndroidStudentVisibleStringKey, string>;
+
+/**
+ * Computes a minimal diff-only PATCH payload strictly from Android's visible
+ * `StitchStudentRegistrationDialog` fields.
  * Never includes server-managed `rollNumber` / `photoUrl`, never edits
- * `managingDojoId`, and never overwrites unchanged Android fields.
+ * `managingDojoId`, and never overwrites hidden/internal Android fields
+ * (`address`, `locality`, `postalCode`, `notes`, `studentDesignation`, etc.).
  */
 export function buildStudentPatchPayload(
   values: StudentFormValues,
   baselineValues: StudentFormValues,
+  computedAge: number | null,
   baselineAge: number | undefined,
 ): {
   patch: UpdateStudentRequest;
   hasChanges: boolean;
-  ageError?: string;
 } {
   const patch: UpdateStudentRequest = {};
 
-  for (const key of STUDENT_EDITABLE_STRING_KEYS) {
+  for (const key of ANDROID_STUDENT_VISIBLE_STRING_KEYS) {
     const nextVal = values[key].trim();
     const prevVal = baselineValues[key].trim();
     if (nextVal !== prevVal) {
@@ -345,21 +580,23 @@ export function buildStudentPatchPayload(
     }
   }
 
-  if (values.status !== baselineValues.status) {
-    patch.status = values.status;
-  }
-
-  const ageResolution = resolveEditStudentAge(values.age, baselineAge);
-  if (ageResolution.changed && ageResolution.value !== undefined) {
-    patch.age = ageResolution.value;
+  // Update `age` automatically when DOB changed and resolves to a new valid integer
+  if (
+    patch.dateOfBirth !== undefined &&
+    computedAge !== null &&
+    computedAge !== baselineAge
+  ) {
+    patch.age = computedAge;
   }
 
   return {
     patch,
-    hasChanges: Object.keys(patch).length > 0 || Boolean(ageResolution.error),
-    ageError: ageResolution.error,
+    hasChanges: Object.keys(patch).length > 0,
   };
 }
+
+/** Kept exported for status-only or external callers */
+export type StudentStatusValue = StudentStatus;
 
 function normalizeTextForDuplicateMatch(raw?: string): string {
   return (raw ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
@@ -372,8 +609,7 @@ function normalizePhoneDigits(raw?: string): string {
 
 /**
  * Non-blocking duplicate advisory matcher for Student registration.
- * Strictly inspects currently loaded roster records only (backend does not
- * perform semantic duplicate detection).
+ * Strictly inspects currently loaded roster records only.
  */
 export function findPotentialDuplicateStudents(
   candidate: {
@@ -389,7 +625,10 @@ export function findPotentialDuplicateStudents(
   if (nameKey.length < 2) return [];
 
   const candidateDojoId = candidate.dojoId.trim();
-  const candidateDob = (candidate.dateOfBirth ?? '').trim();
+  const candidateDobDate = parseStrictCalendarDate(candidate.dateOfBirth);
+  const candidateDobKey = candidateDobDate
+    ? `${candidateDobDate.getFullYear()}-${candidateDobDate.getMonth() + 1}-${candidateDobDate.getDate()}`
+    : (candidate.dateOfBirth ?? '').trim();
   const candidatePhones = [
     normalizePhoneDigits(candidate.parentGuardianMobile),
     normalizePhoneDigits(candidate.studentMobile),
@@ -401,22 +640,28 @@ export function findPotentialDuplicateStudents(
     );
     if (studentName !== nameKey) return false;
 
-    // Match 1: Same full name in the same dojo
     if (candidateDojoId && student.dojoId === candidateDojoId) {
       return true;
     }
 
-    // Match 2: Same full name with matching date of birth
-    const studentDob = (student.dateOfBirth ?? student.rawProfile?.dateOfBirth ?? '').trim();
-    if (candidateDob && studentDob && candidateDob === studentDob) {
+    const rawStudentDob = (
+      student.dateOfBirth ??
+      student.rawProfile?.dateOfBirth ??
+      ''
+    ).trim();
+    const studentDobDate = parseStrictCalendarDate(rawStudentDob);
+    const studentDobKey = studentDobDate
+      ? `${studentDobDate.getFullYear()}-${studentDobDate.getMonth() + 1}-${studentDobDate.getDate()}`
+      : rawStudentDob;
+    if (candidateDobKey && studentDobKey && candidateDobKey === studentDobKey) {
       return true;
     }
 
-    // Match 3: Same full name with matching mobile number
     if (candidatePhones.length > 0) {
       const studentPhones = [
         normalizePhoneDigits(
-          student.parentGuardianMobile ?? student.rawProfile?.parentGuardianMobile,
+          student.parentGuardianMobile ??
+            student.rawProfile?.parentGuardianMobile,
         ),
         normalizePhoneDigits(
           student.studentMobile ?? student.rawProfile?.studentMobile,

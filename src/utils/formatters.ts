@@ -98,22 +98,107 @@ export function getShortWeekday(date: Date): string {
 }
 
 /**
- * Parses an ISO date or valid date string and returns `DD MMM YYYY`,
- * falling back to the raw string if unparseable (preserves raw backend strings).
+ * Formats a Date strictly as Android's `DD-MM-YYYY` string (e.g. `05-12-2026`).
+ */
+export function formatDateDDMMYYYY(date: Date): string {
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const year = date.getFullYear();
+  return `${day}-${month}-${year}`;
+}
+
+/**
+ * Parses `DD-MM-YYYY` or `YYYY-MM-DD` (strict calendar date check) into a local Date.
+ */
+export function parseStrictCalendarDate(raw?: string | null): Date | null {
+  if (!raw || !raw.trim()) return null;
+  const trimmed = raw.trim();
+
+  let year: number;
+  let month: number;
+  let day: number;
+
+  const dmyMatch = /^(\d{2})-(\d{2})-(\d{4})$/.exec(trimmed);
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+
+  if (dmyMatch) {
+    day = Number(dmyMatch[1]);
+    month = Number(dmyMatch[2]);
+    year = Number(dmyMatch[3]);
+  } else if (isoMatch) {
+    year = Number(isoMatch[1]);
+    month = Number(isoMatch[2]);
+    day = Number(isoMatch[3]);
+  } else {
+    return null;
+  }
+
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+  return date;
+}
+
+/**
+ * Converts a stored Android date (`DD-MM-YYYY` or `YYYY-MM-DD`) into `<input type="date">` `YYYY-MM-DD`.
+ */
+export function dateStringToInputIso(raw?: string | null): string {
+  const parsed = parseStrictCalendarDate(raw);
+  return parsed ? formatIsoDateLocal(parsed) : '';
+}
+
+/**
+ * Converts an `<input type="date">` `YYYY-MM-DD` value into Android's `DD-MM-YYYY` format.
+ */
+export function inputIsoToAndroidDate(isoValue: string): string {
+  const parsed = parseStrictCalendarDate(isoValue);
+  return parsed ? formatDateDDMMYYYY(parsed) : '';
+}
+
+/**
+ * Checks whether a `DD-MM-YYYY` or `YYYY-MM-DD` date string is strictly after today (local time).
+ */
+export function isFutureCalendarDate(
+  raw: string,
+  referenceDate: Date = new Date(),
+): boolean {
+  const parsed = parseStrictCalendarDate(raw);
+  if (!parsed) return false;
+  const today = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate(),
+  );
+  return parsed.getTime() > today.getTime();
+}
+
+/**
+ * Returns short weekday name (`Mon`, `Tue`, ..., `Sun`) for a calendar date string.
+ */
+export function getWeekdayShortFromDateString(raw?: string | null): string | null {
+  const parsed = parseStrictCalendarDate(raw);
+  if (!parsed) return null;
+  return WEEKDAYS_SHORT[parsed.getDay()] ?? null;
+}
+
+/**
+ * Parses an ISO (`YYYY-MM-DD`), Android (`DD-MM-YYYY`), or valid date string
+ * and returns `DD MMM YYYY`, falling back to the raw string if unparseable.
  */
 export function formatDateStringDDMMMYYYY(raw?: string | null): string {
   if (!raw || !raw.trim()) return '—';
   const trimmed = raw.trim();
-  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
-  if (isoMatch) {
-    const parsed = new Date(
-      Number(isoMatch[1]),
-      Number(isoMatch[2]) - 1,
-      Number(isoMatch[3]),
-    );
-    if (!Number.isNaN(parsed.getTime())) {
-      return formatDateDDMMMYYYY(parsed);
-    }
+  const strict = parseStrictCalendarDate(trimmed);
+  if (strict) {
+    return formatDateDDMMMYYYY(strict);
   }
   const parsed = new Date(trimmed);
   if (!Number.isNaN(parsed.getTime())) {
