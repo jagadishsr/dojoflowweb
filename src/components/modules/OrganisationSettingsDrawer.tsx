@@ -16,6 +16,16 @@ import {
   validateOptionalEmail,
   validateOrganisationCurrencyChange,
 } from '../../utils/validation';
+import {
+  FORM_CHIP_ACTIVE_CLASS,
+  FORM_CHIP_IDLE_CLASS,
+  FORM_INPUT_CLASS,
+  FORM_INPUT_ERROR_CLASS,
+  FORM_LABEL_CLASS,
+  FORM_SECTION_HEADING_CLASS,
+  FORM_TEXTAREA_CLASS,
+  FORM_TEXTAREA_ERROR_CLASS,
+} from '../../theme/tokens';
 import { FormDrawer } from '../ui/FormDrawer';
 import { MediaUploader } from '../ui/MediaUploader';
 
@@ -88,15 +98,11 @@ interface OrganisationSettingsDrawerProps {
   onLogoUploaded: (item?: MediaUploadItem) => void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const INPUT_ERROR_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#C9212B] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#971923] focus:outline-none disabled:bg-[#F7F6F3]';
-const TEXTAREA_CLASS =
-  'mt-1 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 py-2 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const TEXTAREA_ERROR_CLASS =
-  'mt-1 w-full rounded-lg border border-[#C9212B] bg-[#FFFFFF] px-3 py-2 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#971923] focus:outline-none disabled:bg-[#F7F6F3]';
-const LABEL_CLASS = 'block text-[12px] font-semibold text-[#555B6A]';
+const INPUT_CLASS = FORM_INPUT_CLASS;
+const INPUT_ERROR_CLASS = FORM_INPUT_ERROR_CLASS;
+const TEXTAREA_CLASS = FORM_TEXTAREA_CLASS;
+const TEXTAREA_ERROR_CLASS = FORM_TEXTAREA_ERROR_CLASS;
+const LABEL_CLASS = FORM_LABEL_CLASS;
 
 export const OrganisationSettingsDrawer: React.FC<
   OrganisationSettingsDrawerProps
@@ -316,16 +322,16 @@ export const OrganisationSettingsDrawer: React.FC<
           noValidate
         >
           {/* Section 1: Academy Identity & Leadership */}
-          <fieldset className="space-y-3.5" disabled={submitting || !canWrite}>
-            <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+          <fieldset className="space-y-4" disabled={submitting || !canWrite}>
+            <legend className={FORM_SECTION_HEADING_CLASS}>
               Academy Identity &amp; Leadership
             </legend>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="org-name" className={LABEL_CLASS}>
                   Organisation / Academy Name{' '}
-                  <span className="text-[#C9212B]">*</span>
+                  <span className="text-[#B92922]">*</span>
                 </label>
                 <input
                   id="org-name"
@@ -338,7 +344,7 @@ export const OrganisationSettingsDrawer: React.FC<
                   className={fieldErrors.name ? INPUT_ERROR_CLASS : INPUT_CLASS}
                 />
                 {fieldErrors.name && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.name}
                   </p>
                 )}
@@ -424,11 +430,11 @@ export const OrganisationSettingsDrawer: React.FC<
                     Organisation Description
                   </label>
                   <span
-                    className={`text-[11px] tabular-nums ${
+                    className={`font-mono-tabular text-[11.5px] ${
                       values.description.trim().length >
                       BACKEND_MAX_LENGTHS.organisationDescription
-                        ? 'font-semibold text-[#C9212B]'
-                        : 'text-[#7B8190]'
+                        ? 'font-semibold text-[#B92922]'
+                        : 'text-[#787268]'
                     }`}
                   >
                     {values.description.trim().length}/
@@ -449,7 +455,7 @@ export const OrganisationSettingsDrawer: React.FC<
                   }
                 />
                 {fieldErrors.description && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.description}
                   </p>
                 )}
@@ -459,14 +465,14 @@ export const OrganisationSettingsDrawer: React.FC<
 
           {/* Section 2: Location & Contact Details */}
           <fieldset
-            className="space-y-3.5 border-t border-[#EFECE6] pt-5"
+            className="space-y-4 border-t border-[#EDE8DE] pt-6"
             disabled={submitting || !canWrite}
           >
-            <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+            <legend className={FORM_SECTION_HEADING_CLASS}>
               Location &amp; Contact Details
             </legend>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="org-address" className={LABEL_CLASS}>
                   Street Address
@@ -553,7 +559,7 @@ export const OrganisationSettingsDrawer: React.FC<
                   }
                 />
                 {fieldErrors.contactEmail && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.contactEmail}
                   </p>
                 )}
@@ -576,7 +582,7 @@ export const OrganisationSettingsDrawer: React.FC<
                   }
                 />
                 {fieldErrors.website && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.website}
                   </p>
                 )}
@@ -586,10 +592,10 @@ export const OrganisationSettingsDrawer: React.FC<
 
           {/* Section 3: Operational Currency (Android chips; unsupported backend currencies disabled) */}
           <fieldset
-            className="space-y-3 border-t border-[#EFECE6] pt-5"
+            className="space-y-3.5 border-t border-[#EDE8DE] pt-6"
             disabled={submitting || !canWrite}
           >
-            <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+            <legend className={FORM_SECTION_HEADING_CLASS}>
               Operational Currency
             </legend>
 
@@ -615,12 +621,12 @@ export const OrganisationSettingsDrawer: React.FC<
                       if (!supportedByApi && !isExistingLegacyUnsupported) return;
                       updateField('currency', item.code);
                     }}
-                    className={`rounded-lg border px-3 py-1.5 text-[12.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                    className={`rounded-md border px-3.5 py-2 text-[13px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                       selected
-                        ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923] cursor-pointer'
+                        ? `${FORM_CHIP_ACTIVE_CLASS} cursor-pointer`
                         : supportedByApi
-                          ? 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B] cursor-pointer'
-                          : 'border-[#EFECE6] bg-[#F7F6F3] text-[#9CA2B0]'
+                          ? `${FORM_CHIP_IDLE_CLASS} cursor-pointer`
+                          : 'border-[#EDE8DE] bg-[#F4F1EA] text-[#8E877D]'
                     }`}
                   >
                     {item.label}
@@ -629,13 +635,13 @@ export const OrganisationSettingsDrawer: React.FC<
                 );
               })}
             </div>
-            <p className="text-[11.5px] leading-relaxed text-[#7B8190]">
+            <p className="text-[12px] leading-relaxed text-[#787268]">
               AUD is shown on Android but is not yet included in the Management
               API currency enum ({BACKEND_SUPPORTED_CURRENCIES.join(', ')}).
               Selecting AUD is disabled on Web pending backend schema support.
             </p>
             {fieldErrors.currency && (
-              <p className="text-[11.5px] font-medium text-[#C9212B]">
+              <p className="text-[12px] font-medium text-[#B92922]">
                 {fieldErrors.currency}
               </p>
             )}

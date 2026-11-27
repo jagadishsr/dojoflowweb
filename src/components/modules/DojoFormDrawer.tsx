@@ -16,6 +16,12 @@ import {
   resolveEditFeeTier,
   validateOptionalEmail,
 } from '../../utils/validation';
+import {
+  FORM_INPUT_CLASS,
+  FORM_INPUT_ERROR_CLASS,
+  FORM_LABEL_CLASS,
+  FORM_SECTION_HEADING_CLASS,
+} from '../../theme/tokens';
 import { FormDrawer } from '../ui/FormDrawer';
 import { MediaUploader } from '../ui/MediaUploader';
 
@@ -155,11 +161,9 @@ interface DojoFormDrawerProps {
   onLogoUploaded: (item?: MediaUploadItem) => void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const INPUT_ERROR_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#C9212B] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#971923] focus:outline-none disabled:bg-[#F7F6F3]';
-const LABEL_CLASS = 'block text-[12px] font-semibold text-[#555B6A]';
+const INPUT_CLASS = FORM_INPUT_CLASS;
+const INPUT_ERROR_CLASS = FORM_INPUT_ERROR_CLASS;
+const LABEL_CLASS = FORM_LABEL_CLASS;
 
 export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
   open,
@@ -539,8 +543,8 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
             }}
           />
         ) : (
-          <div className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3.5 py-2.5 text-[12px] text-[#555B6A]">
-            <span className="font-semibold text-[#20232B]">Dojo Brand Logo:</span>{' '}
+          <div className="rounded-md border border-[#EDE8DE] bg-[#FAF8F4] px-4 py-3 text-[12.5px] leading-relaxed text-[#534F49]">
+            <span className="font-semibold text-[#171614]">Dojo Brand Logo:</span>{' '}
             You can upload a Dojo logo immediately after establishing the branch.
           </div>
         )}
@@ -552,15 +556,15 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
           noValidate
         >
           {/* Section 2: Branch Identity */}
-          <fieldset className="space-y-3.5" disabled={submitting || !canWrite}>
-            <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+          <fieldset className="space-y-4" disabled={submitting || !canWrite}>
+            <legend className={FORM_SECTION_HEADING_CLASS}>
               Branch Identity
             </legend>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="dojo-name" className={LABEL_CLASS}>
-                  Branch Full Name <span className="text-[#C9212B]">*</span>
+                  Branch Full Name <span className="text-[#B92922]">*</span>
                 </label>
                 <input
                   id="dojo-name"
@@ -574,7 +578,7 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
                   className={fieldErrors.name ? INPUT_ERROR_CLASS : INPUT_CLASS}
                 />
                 {fieldErrors.name && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.name}
                   </p>
                 )}
@@ -582,7 +586,7 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
 
               <div>
                 <label htmlFor="dojo-shortName" className={LABEL_CLASS}>
-                  Code <span className="text-[#C9212B]">*</span>
+                  Code <span className="text-[#B92922]">*</span>
                 </label>
                 <input
                   id="dojo-shortName"
@@ -595,10 +599,10 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
                   placeholder="e.g. ADY"
                   className={`${
                     fieldErrors.shortName ? INPUT_ERROR_CLASS : INPUT_CLASS
-                  } uppercase`}
+                  } uppercase font-mono-tabular`}
                 />
                 {fieldErrors.shortName && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.shortName}
                   </p>
                 )}
@@ -625,14 +629,14 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
 
           {/* Section 3: Facility & Location */}
           <fieldset
-            className="space-y-3.5 border-t border-[#EFECE6] pt-5"
+            className="space-y-4 border-t border-[#EDE8DE] pt-6"
             disabled={submitting || !canWrite}
           >
-            <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+            <legend className={FORM_SECTION_HEADING_CLASS}>
               Facility &amp; Location
             </legend>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <label htmlFor="dojo-address" className={LABEL_CLASS}>
                   Facility / Building Address
@@ -649,7 +653,7 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
 
               <div>
                 <label htmlFor="dojo-locality" className={LABEL_CLASS}>
-                  Locality / Area <span className="text-[#C9212B]">*</span>
+                  Locality / Area <span className="text-[#B92922]">*</span>
                 </label>
                 <input
                   id="dojo-locality"
@@ -665,7 +669,7 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
                   }
                 />
                 {fieldErrors.locality && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.locality}
                   </p>
                 )}
@@ -682,7 +686,7 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
                   maxLength={10}
                   value={values.postalCode}
                   onChange={(e) => updateField('postalCode', e.target.value)}
-                  className={`${INPUT_CLASS} tabular-nums`}
+                  className={`${INPUT_CLASS} font-mono-tabular`}
                 />
               </div>
 
@@ -718,14 +722,14 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
 
           {/* Section 4: Contact Information */}
           <fieldset
-            className="space-y-3.5 border-t border-[#EFECE6] pt-5"
+            className="space-y-4 border-t border-[#EDE8DE] pt-6"
             disabled={submitting || !canWrite}
           >
-            <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+            <legend className={FORM_SECTION_HEADING_CLASS}>
               Contact Information
             </legend>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="dojo-contactNumber" className={LABEL_CLASS}>
                   Contact Phone
@@ -736,7 +740,7 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
                   maxLength={100}
                   value={values.contactNumber}
                   onChange={(e) => updateField('contactNumber', e.target.value)}
-                  className={INPUT_CLASS}
+                  className={`${INPUT_CLASS} font-mono-tabular`}
                 />
               </div>
 
@@ -756,7 +760,7 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
                   }
                 />
                 {fieldErrors.email && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.email}
                   </p>
                 )}
@@ -766,14 +770,14 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
 
           {/* Section 5: Standard Fee Structure (Monthly & Quarterly only per Android) */}
           <fieldset
-            className="space-y-3.5 border-t border-[#EFECE6] pt-5"
+            className="space-y-4 border-t border-[#EDE8DE] pt-6"
             disabled={submitting || !canWrite}
           >
-            <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+            <legend className={FORM_SECTION_HEADING_CLASS}>
               Standard Fee Structure
             </legend>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="dojo-monthlyFee" className={LABEL_CLASS}>
                   Monthly Fee ({currencySym})
@@ -789,10 +793,10 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
                   onChange={(e) => updateField('monthlyFee', e.target.value)}
                   className={`${
                     fieldErrors.monthlyFee ? INPUT_ERROR_CLASS : INPUT_CLASS
-                  } tabular-nums`}
+                  } font-mono-tabular`}
                 />
                 {fieldErrors.monthlyFee && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.monthlyFee}
                   </p>
                 )}
@@ -813,10 +817,10 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
                   onChange={(e) => updateField('quarterlyFee', e.target.value)}
                   className={`${
                     fieldErrors.quarterlyFee ? INPUT_ERROR_CLASS : INPUT_CLASS
-                  } tabular-nums`}
+                  } font-mono-tabular`}
                 />
                 {fieldErrors.quarterlyFee && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.quarterlyFee}
                   </p>
                 )}
@@ -825,22 +829,22 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
           </fieldset>
 
           {/* Section 6: Branch Status (Display-only per Android) */}
-          <div className="border-t border-[#EFECE6] pt-5">
-            <p className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+          <div className="border-t border-[#EDE8DE] pt-6">
+            <p className={FORM_SECTION_HEADING_CLASS}>
               Branch Status
             </p>
-            <div className="mt-2.5 flex items-center justify-between rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3.5 py-2.5 text-[12.5px]">
-              <span className="font-semibold text-[#555B6A]">Current Status</span>
+            <div className="mt-3 flex items-center justify-between rounded-md border border-[#EDE8DE] bg-[#FAF8F4] px-4 py-3 text-[13px]">
+              <span className="font-semibold text-[#534F49]">Current Status</span>
               <span
                 className={`font-bold ${
-                  isCurrentlyInactive ? 'text-[#7B8190]' : 'text-[#1F7A4D]'
+                  isCurrentlyInactive ? 'text-[#787268]' : 'text-[#1F6B48]'
                 }`}
               >
                 {isCurrentlyInactive ? 'INACTIVE (Archived)' : 'ACTIVE'}
               </span>
             </div>
             {isEdit && (
-              <p className="mt-1.5 text-[11.5px] text-[#7B8190]">
+              <p className="mt-2 text-[12px] text-[#787268]">
                 Status is display-only here. Use Archive or Reactivate from the
                 Dojos list to change branch status.
               </p>

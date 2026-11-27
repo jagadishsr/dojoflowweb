@@ -22,6 +22,7 @@ import {
   fetchAllAttendanceSessions,
   findMatchingAttendanceSession,
 } from '../../utils/attendanceLookup';
+import { FORM_INPUT_CLASS, FORM_LABEL_CLASS } from '../../theme/tokens';
 import { FormDrawer } from '../ui/FormDrawer';
 
 /**
@@ -50,9 +51,8 @@ interface SessionAttendanceDrawerProps {
   onSaved: (message: string) => void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const LABEL_CLASS = 'block text-[12px] font-semibold text-[#555B6A]';
+const INPUT_CLASS = FORM_INPUT_CLASS;
+const LABEL_CLASS = FORM_LABEL_CLASS;
 
 export const SessionAttendanceDrawer: React.FC<
   SessionAttendanceDrawerProps
@@ -429,7 +429,7 @@ export const SessionAttendanceDrawer: React.FC<
               ))}
             </select>
             {schedulesIncomplete && (
-              <p className="mt-1 text-[11.5px] font-medium text-[#B46312]">
+              <p className="mt-1.5 text-[12px] font-medium text-[#A55A10]">
                 Some schedules could not be loaded. Narrow the top dojo scope
                 selector if your target class session is not listed.
               </p>
@@ -438,16 +438,18 @@ export const SessionAttendanceDrawer: React.FC<
         )}
 
         {!activeSchedule ? (
-          <div className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] p-4 text-[13px] text-[#555B6A]">
+          <div className="rounded-md border border-[#EDE8DE] bg-[#FAF8F4] p-4 text-[13.5px] text-[#534F49]">
             No class schedules found in the current scope. Create a class
             schedule first before marking session attendance.
           </div>
         ) : (
           <>
             {/* Display-only class banner */}
-            <div className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3.5 py-2.5 text-[12.5px]">
-              <p className="font-bold text-[#20232B]">{activeSchedule.title}</p>
-              <p className="text-[#555B6A] tabular-nums">
+            <div className="rounded-md border border-[#EDE8DE] bg-[#FAF8F4] px-4 py-3 text-[13px]">
+              <p className="font-display text-[15px] font-bold text-[#171614]">
+                {activeSchedule.title}
+              </p>
+              <p className="mt-0.5 font-mono-tabular text-[12.5px] text-[#534F49]">
                 {activeSchedule.startTime} – {activeSchedule.endTime} ·{' '}
                 {activeSchedule.dojoName}
                 {matchingSession ? ' · Existing session loaded' : ''}
@@ -457,7 +459,7 @@ export const SessionAttendanceDrawer: React.FC<
             {/* Session Date * (no future dates) */}
             <div>
               <label htmlFor="att-date" className={LABEL_CLASS}>
-                Session Date <span className="text-[#C9212B]">*</span>
+                Session Date <span className="text-[#B92922]">*</span>
               </label>
               <input
                 id="att-date"
@@ -472,34 +474,34 @@ export const SessionAttendanceDrawer: React.FC<
                   setPatchError(null);
                   setShowIncompletePrompt(false);
                 }}
-                className={`${INPUT_CLASS} tabular-nums`}
+                className={`${INPUT_CLASS} font-mono-tabular`}
               />
             </div>
 
             {/* Summary counts + Bulk Controls */}
-            <div className="space-y-3 border-t border-[#EFECE6] pt-4">
-              <div className="grid grid-cols-3 gap-2 text-center tabular-nums">
-                <div className="rounded-lg border border-[#D8ECE1] bg-[#F4FBF7] px-2 py-2">
-                  <p className="text-[11px] font-semibold text-[#1F7A4D]">
+            <div className="space-y-3.5 border-t border-[#EDE8DE] pt-5">
+              <div className="grid grid-cols-3 gap-2.5 text-center">
+                <div className="rounded-md border border-[#C1DFCE] bg-[#EDF6F1] px-2.5 py-2.5">
+                  <p className="text-[11.5px] font-semibold text-[#1F6B48]">
                     Present
                   </p>
-                  <p className="text-[16px] font-bold text-[#1F7A4D]">
+                  <p className="font-display mt-0.5 text-[20px] font-bold text-[#1F6B48] tabular-nums">
                     {counts.present}
                   </p>
                 </div>
-                <div className="rounded-lg border border-[#F1C5C8] bg-[#FDF2F3] px-2 py-2">
-                  <p className="text-[11px] font-semibold text-[#C9212B]">
+                <div className="rounded-md border border-[#EBC4BF] bg-[#FBF1EF] px-2.5 py-2.5">
+                  <p className="text-[11.5px] font-semibold text-[#B92922]">
                     Absent
                   </p>
-                  <p className="text-[16px] font-bold text-[#C9212B]">
+                  <p className="font-display mt-0.5 text-[20px] font-bold text-[#B92922] tabular-nums">
                     {counts.absent}
                   </p>
                 </div>
-                <div className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-2 py-2">
-                  <p className="text-[11px] font-semibold text-[#7B8190]">
+                <div className="rounded-md border border-[#EDE8DE] bg-[#FAF8F4] px-2.5 py-2.5">
+                  <p className="text-[11.5px] font-semibold text-[#787268]">
                     Unmarked
                   </p>
-                  <p className="text-[16px] font-bold text-[#555B6A]">
+                  <p className="font-display mt-0.5 text-[20px] font-bold text-[#534F49] tabular-nums">
                     {counts.unmarked}
                   </p>
                 </div>
@@ -510,7 +512,7 @@ export const SessionAttendanceDrawer: React.FC<
                   type="button"
                   disabled={loadingRoster || submitting}
                   onClick={() => applyBulkMark('present')}
-                  className="rounded-lg border border-[#D8ECE1] bg-[#FFFFFF] px-2.5 py-1 text-[12px] font-semibold text-[#1F7A4D] hover:bg-[#F4FBF7] cursor-pointer"
+                  className="rounded-md border border-[#C1DFCE] bg-[#FFFFFF] px-3 py-1.5 text-[12.5px] font-semibold text-[#1F6B48] hover:bg-[#EDF6F1] transition-colors cursor-pointer"
                 >
                   All Present
                 </button>
@@ -518,7 +520,7 @@ export const SessionAttendanceDrawer: React.FC<
                   type="button"
                   disabled={loadingRoster || submitting}
                   onClick={() => applyBulkMark('absent')}
-                  className="rounded-lg border border-[#F1C5C8] bg-[#FFFFFF] px-2.5 py-1 text-[12px] font-semibold text-[#C9212B] hover:bg-[#FDF2F3] cursor-pointer"
+                  className="rounded-md border border-[#EBC4BF] bg-[#FFFFFF] px-3 py-1.5 text-[12.5px] font-semibold text-[#B92922] hover:bg-[#FBF1EF] transition-colors cursor-pointer"
                 >
                   All Absent
                 </button>
@@ -526,7 +528,7 @@ export const SessionAttendanceDrawer: React.FC<
                   type="button"
                   disabled={loadingRoster || submitting}
                   onClick={() => applyBulkMark('unmarked')}
-                  className="rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-2.5 py-1 text-[12px] font-semibold text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B] cursor-pointer"
+                  className="rounded-md border border-[#E6E0D5] bg-[#FFFFFF] px-3 py-1.5 text-[12.5px] font-semibold text-[#534F49] hover:border-[#171614] hover:text-[#171614] transition-colors cursor-pointer"
                 >
                   Reset
                 </button>
@@ -538,15 +540,15 @@ export const SessionAttendanceDrawer: React.FC<
               <div
                 role="alertdialog"
                 aria-label="Incomplete Attendance"
-                className="rounded-lg border border-[#E9D2A6] bg-[#FFFBF2] p-3.5 space-y-2.5"
+                className="rounded-md border border-[#E8CFA4] bg-[#FDF6EB] p-4 space-y-3"
               >
-                <div className="flex items-start gap-2">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B46312]" />
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#A55A10]" />
                   <div>
-                    <p className="text-[13px] font-bold text-[#7A4B0B]">
+                    <p className="text-[13.5px] font-bold text-[#7A4309]">
                       Incomplete Attendance
                     </p>
-                    <p className="mt-0.5 text-[12px] text-[#6B4410]">
+                    <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#7A4309]">
                       {counts.unmarked} active karateka
                       {counts.unmarked === 1 ? ' is' : 's are'} still unmarked.
                       Review unmarked students or save anyway?
@@ -558,7 +560,7 @@ export const SessionAttendanceDrawer: React.FC<
                     type="button"
                     disabled={submitting}
                     onClick={() => setShowIncompletePrompt(false)}
-                    className="h-8 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-3 text-[12px] font-semibold text-[#20232B] hover:border-[#20232B] cursor-pointer"
+                    className="h-8.5 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-3.5 text-[12.5px] font-semibold text-[#171614] hover:border-[#171614] transition-colors cursor-pointer"
                   >
                     Review Unmarked
                   </button>
@@ -566,7 +568,7 @@ export const SessionAttendanceDrawer: React.FC<
                     type="button"
                     disabled={submitting}
                     onClick={() => void executePersist()}
-                    className="h-8 rounded-lg bg-[#C9212B] px-3 text-[12px] font-semibold text-white hover:bg-[#971923] cursor-pointer"
+                    className="h-8.5 rounded-md bg-[#B92922] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#911E19] transition-colors cursor-pointer"
                   >
                     Save Anyway
                   </button>
@@ -576,28 +578,28 @@ export const SessionAttendanceDrawer: React.FC<
 
             {/* Active Student Roll Call List */}
             {loadingRoster ? (
-              <p className="py-6 text-center text-[12.5px] text-[#7B8190]">
+              <p className="py-6 text-center text-[13px] text-[#787268]">
                 Loading active dojo roster and checking existing attendance
                 records...
               </p>
             ) : students.length === 0 ? (
-              <p className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] p-4 text-center text-[12.5px] text-[#7B8190]">
+              <p className="rounded-md border border-[#EDE8DE] bg-[#FAF8F4] p-4 text-center text-[13px] text-[#787268]">
                 No active karatekas found in {activeSchedule.dojoName}.
               </p>
             ) : (
-              <div className="divide-y divide-[#EFECE6] rounded-lg border border-[#EFECE6]">
+              <div className="divide-y divide-[#EDE8DE] rounded-md border border-[#E6E0D5] bg-[#FFFFFF]">
                 {students.map((student) => {
                   const status = marks[student.id] ?? 'unmarked';
                   return (
                     <div
                       key={student.id}
-                      className="flex items-center justify-between gap-3 px-3.5 py-2.5"
+                      className="flex items-center justify-between gap-3 px-4 py-3"
                     >
                       <div className="min-w-0">
-                        <p className="truncate text-[13px] font-semibold text-[#20232B]">
+                        <p className="truncate text-[13.5px] font-semibold text-[#171614]">
                           {student.name}
                         </p>
-                        <p className="text-[11.5px] text-[#7B8190] tabular-nums">
+                        <p className="mt-0.5 font-mono-tabular text-[12px] text-[#787268]">
                           {student.rollNumber || student.memberId} ·{' '}
                           {student.rankLabel}
                         </p>
@@ -608,10 +610,10 @@ export const SessionAttendanceDrawer: React.FC<
                           disabled={submitting}
                           aria-pressed={status === 'present'}
                           onClick={() => setStudentMark(student.id, 'present')}
-                          className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors cursor-pointer ${
+                          className={`inline-flex h-8.5 items-center gap-1 rounded-md border px-3 text-[12.5px] font-semibold transition-colors cursor-pointer ${
                             status === 'present'
-                              ? 'border-[#1F7A4D] bg-[#1F7A4D] text-white'
-                              : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#1F7A4D] hover:text-[#1F7A4D]'
+                              ? 'border-[#1F6B48] bg-[#1F6B48] text-white'
+                              : 'border-[#E6E0D5] bg-[#FFFFFF] text-[#534F49] hover:border-[#1F6B48] hover:text-[#1F6B48]'
                           }`}
                         >
                           <Check className="h-3.5 w-3.5" />
@@ -622,10 +624,10 @@ export const SessionAttendanceDrawer: React.FC<
                           disabled={submitting}
                           aria-pressed={status === 'absent'}
                           onClick={() => setStudentMark(student.id, 'absent')}
-                          className={`inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 text-[12px] font-semibold transition-colors cursor-pointer ${
+                          className={`inline-flex h-8.5 items-center gap-1 rounded-md border px-3 text-[12.5px] font-semibold transition-colors cursor-pointer ${
                             status === 'absent'
-                              ? 'border-[#C9212B] bg-[#C9212B] text-white'
-                              : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#C9212B] hover:text-[#C9212B]'
+                              ? 'border-[#B92922] bg-[#B92922] text-white'
+                              : 'border-[#E6E0D5] bg-[#FFFFFF] text-[#534F49] hover:border-[#B92922] hover:text-[#B92922]'
                           }`}
                         >
                           <X className="h-3.5 w-3.5" />

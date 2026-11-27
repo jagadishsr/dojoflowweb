@@ -51,7 +51,7 @@ export const UpcomingGradingAndTournaments: React.FC<
           onAction={() => onNavigateModule('events')}
         />
       ) : (
-        <div className="divide-y divide-[#EFECE6]">
+        <div className="divide-y divide-[#EDE8DE]">
           {filteredEvents.map((event) => {
             const isGrading = event.kind === 'Grading';
             return (
@@ -61,18 +61,18 @@ export const UpcomingGradingAndTournaments: React.FC<
                 onClick={() =>
                   onNavigateModule(isGrading ? 'grading' : 'events')
                 }
-                className="group flex w-full items-start gap-4 px-6 py-4 text-left transition-colors hover:bg-[#FBFBF9] cursor-pointer"
+                className="group flex w-full items-start gap-4 px-6 py-4.5 text-left transition-colors hover:bg-[#FAF8F4] cursor-pointer sm:px-7"
               >
-                {/* Crisp Architectural Calendar Block */}
-                <div className="flex w-[50px] shrink-0 flex-col items-center justify-center rounded-lg border border-[#E7E5E0] bg-[#F7F6F3] py-2 text-center tabular-nums">
+                {/* Hinoki-tinted Architectural Calendar Plaque */}
+                <div className="flex w-[54px] shrink-0 flex-col items-center justify-center rounded-md border border-[#E6E0D5] bg-[#F4F1EA] py-2 text-center tabular-nums">
                   <span
-                    className={`text-[10px] font-bold tracking-[0.06em] ${
-                      isGrading ? 'text-[#C9212B]' : 'text-[#555B6A]'
+                    className={`text-[10.5px] font-bold tracking-[0.06em] ${
+                      isGrading ? 'text-[#B92922]' : 'text-[#1E3251]'
                     }`}
                   >
                     {event.monthShort}
                   </span>
-                  <span className="mt-0.5 text-[18px] font-bold leading-none text-[#20232B]">
+                  <span className="mt-0.5 font-display text-[20px] font-bold leading-none text-[#171614]">
                     {event.dayNumber}
                   </span>
                 </div>
@@ -80,34 +80,34 @@ export const UpcomingGradingAndTournaments: React.FC<
                 {/* Details */}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <p className="text-[14px] font-semibold text-[#20232B] group-hover:text-[#971923] transition-colors">
+                    <p className="text-[14.5px] font-semibold text-[#171614] group-hover:text-[#911E19] transition-colors">
                       {event.title}
                     </p>
                     <span
-                      className={`text-[11.5px] font-semibold whitespace-nowrap ${
-                        isGrading ? 'text-[#971923]' : 'text-[#20232B]'
+                      className={`text-[12px] font-semibold whitespace-nowrap ${
+                        isGrading ? 'text-[#911E19]' : 'text-[#1E3251]'
                       }`}
                     >
                       {event.kind}
                     </span>
                   </div>
 
-                  <p className="mt-1 text-[12.5px] text-[#555B6A]">
+                  <p className="mt-1 text-[13px] text-[#534F49]">
                     <span>{event.venue}</span>
-                    <span className="mx-1.5 text-[#CFCBC2]" aria-hidden="true">
+                    <span className="mx-1.5 text-[#C8B598]" aria-hidden="true">
                       ·
                     </span>
-                    <span className="tabular-nums font-medium text-[#20232B]">
+                    <span className="tabular-nums font-medium text-[#171614]">
                       {event.participantsLabel}
                     </span>
                   </p>
 
-                  <p className="mt-1 text-[12px] text-[#7B8190]">
+                  <p className="mt-1 text-[12px] text-[#787268]">
                     <span>{event.highlightNote}</span>
-                    <span className="mx-1.5 text-[#CFCBC2]" aria-hidden="true">
+                    <span className="mx-1.5 text-[#C8B598]" aria-hidden="true">
                       ·
                     </span>
-                    <span className="font-medium text-[#555B6A]">
+                    <span className="font-medium text-[#534F49]">
                       {event.statusLabel}
                     </span>
                   </p>
@@ -118,11 +118,11 @@ export const UpcomingGradingAndTournaments: React.FC<
         </div>
       )}
 
-      <div className="flex items-center justify-between border-t border-[#EFECE6] px-6 py-3">
+      <div className="flex items-center justify-between border-t border-[#EDE8DE] bg-[#FAF8F4]/70 px-6 py-3.5 sm:px-7">
         <button
           type="button"
           onClick={() => onNavigateModule('grading')}
-          className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#20232B] hover:text-[#C9212B] transition-colors cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#171614] hover:text-[#B92922] transition-colors cursor-pointer whitespace-nowrap"
         >
           <span>Grading panels</span>
           <ArrowRight className="h-3.5 w-3.5" />
@@ -130,7 +130,7 @@ export const UpcomingGradingAndTournaments: React.FC<
         <button
           type="button"
           onClick={() => onNavigateModule('events')}
-          className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#20232B] hover:text-[#C9212B] transition-colors cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#171614] hover:text-[#B92922] transition-colors cursor-pointer whitespace-nowrap"
         >
           <span>All tournaments</span>
           <ArrowRight className="h-3.5 w-3.5" />

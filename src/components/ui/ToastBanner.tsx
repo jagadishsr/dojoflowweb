@@ -15,7 +15,7 @@ interface ToastBannerProps {
 }
 
 /**
- * Clean inline/floating feedback banner for Milestone 1+ write mutations.
+ * Quiet, authoritative status banner aligned with DojoFLOW's hairline surface language.
  */
 export const ToastBanner: React.FC<ToastBannerProps> = ({
   toast,
@@ -36,22 +36,24 @@ export const ToastBanner: React.FC<ToastBannerProps> = ({
     <div
       role="status"
       aria-live="polite"
-      className={`flex items-start justify-between gap-3 rounded-xl border px-4 py-3 text-[13px] ${
+      className={`flex items-start justify-between gap-3 rounded-lg border px-5 py-3.5 text-[13.5px] ${
         isSuccess
-          ? 'border-[#C2E3D1] bg-[#F2FAF5] text-[#165C3A]'
-          : 'border-[#F1C5C8] bg-[#FDF2F3] text-[#971923]'
+          ? 'border-[#C1DFCE] bg-[#EDF6F1] text-[#175237]'
+          : 'border-[#EBC4BF] bg-[#FBF1EF] text-[#911E19]'
       }`}
     >
       <div className="flex items-start gap-2.5">
         {isSuccess ? (
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1F7A4D]" />
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1F6B48]" />
         ) : (
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#C9212B]" />
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#B92922]" />
         )}
         <div className="min-w-0">
           <p className="font-semibold">{toast.title}</p>
           {toast.detail && (
-            <p className="mt-0.5 text-[12px] opacity-90">{toast.detail}</p>
+            <p className="mt-0.5 text-[12.5px] leading-relaxed opacity-90">
+              {toast.detail}
+            </p>
           )}
         </div>
       </div>
@@ -59,9 +61,9 @@ export const ToastBanner: React.FC<ToastBannerProps> = ({
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss notification"
-        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md opacity-70 hover:opacity-100 cursor-pointer"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md opacity-70 hover:opacity-100 cursor-pointer"
       >
-        <X className="h-3.5 w-3.5" />
+        <X className="h-4 w-4" />
       </button>
     </div>
   );

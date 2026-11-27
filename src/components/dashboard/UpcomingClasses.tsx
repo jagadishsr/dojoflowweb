@@ -18,7 +18,9 @@ export const UpcomingClasses: React.FC<UpcomingClassesProps> = ({
     () => classes.some((c) => c.dayBucket === 'Scheduled'),
     [classes],
   );
-  const [dayFilter, setDayFilter] = useState<'Today' | 'Tomorrow' | 'All'>('Today');
+  const [dayFilter, setDayFilter] = useState<'Today' | 'Tomorrow' | 'All'>(
+    'Today',
+  );
 
   const filteredClasses = useMemo(() => {
     if (dayFilter === 'All') return classes;
@@ -64,51 +66,54 @@ export const UpcomingClasses: React.FC<UpcomingClassesProps> = ({
           onAction={() => onNavigateModule('schedules')}
         />
       ) : (
-        <div className="divide-y divide-[#EFECE6]">
+        <div className="divide-y divide-[#EDE8DE]">
           {filteredClasses.map((session) => {
             const fillRatio =
               session.capacity > 0
-                ? Math.min(100, Math.round((session.enrolled / session.capacity) * 100))
+                ? Math.min(
+                    100,
+                    Math.round((session.enrolled / session.capacity) * 100),
+                  )
                 : 0;
             const isCheckinOpen = session.status === 'Check-in Open';
 
             return (
               <div
                 key={session.id}
-                className="flex flex-col gap-3 px-6 py-4 transition-colors hover:bg-[#FBFBF9] sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-3 px-6 py-4.5 transition-colors hover:bg-[#FAF8F4] sm:flex-row sm:items-center sm:justify-between sm:px-7"
               >
                 {/* Time + Session Details */}
-                <div className="flex min-w-0 items-start gap-4">
-                  <div className="w-[82px] shrink-0 pt-0.5 tabular-nums">
-                    <p className="text-[13.5px] font-bold text-[#20232B]">
+                <div className="flex min-w-0 items-start gap-5">
+                  <div className="w-[88px] shrink-0 pt-0.5 font-mono-tabular">
+                    <p className="text-[13.5px] font-semibold text-[#171614]">
                       {session.startTime}
                     </p>
-                    <p className="text-[11.5px] font-medium text-[#7B8190]">
+                    <p className="text-[11.5px] text-[#787268]">
                       to {session.endTime}
                     </p>
                   </div>
 
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-baseline gap-x-2">
-                      <p className="truncate text-[14px] font-semibold text-[#20232B]">
+                    <div className="flex flex-wrap items-baseline gap-x-2.5">
+                      <p className="truncate text-[14.5px] font-semibold text-[#171614]">
                         {session.title}
                       </p>
                       {isCheckinOpen && (
-                        <span className="text-[11.5px] font-semibold text-[#C9212B]">
+                        <span className="text-[12px] font-semibold text-[#B92922]">
                           Check-in open
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-[12.5px] text-[#555B6A]">
+                    <p className="mt-0.5 text-[13px] text-[#534F49]">
                       <span>{session.dojoName}</span>
-                      <span className="mx-1.5 text-[#CFCBC2]" aria-hidden="true">
+                      <span className="mx-1.5 text-[#C8B598]" aria-hidden="true">
                         ·
                       </span>
                       <span>{session.instructorName}</span>
                     </p>
-                    <p className="mt-0.5 text-[12px] text-[#7B8190]">
+                    <p className="mt-0.5 text-[12px] text-[#787268]">
                       <span>{session.discipline}</span>
-                      <span className="mx-1.5 text-[#CFCBC2]" aria-hidden="true">
+                      <span className="mx-1.5 text-[#C8B598]" aria-hidden="true">
                         ·
                       </span>
                       <span>{session.beltRange}</span>
@@ -116,22 +121,23 @@ export const UpcomingClasses: React.FC<UpcomingClassesProps> = ({
                   </div>
                 </div>
 
-                {/* Enrollment & Capacity (shown only when capacity is available) */}
+                {/* Enrollment & Capacity */}
                 {session.capacity > 0 && (
-                  <div className="flex shrink-0 items-center justify-between gap-4 sm:w-[132px] sm:flex-col sm:items-end sm:gap-1.5">
-                    <p className="text-[12.5px] font-semibold text-[#20232B] tabular-nums">
+                  <div className="flex shrink-0 items-center justify-between gap-4 sm:w-[138px] sm:flex-col sm:items-end sm:gap-1.5">
+                    <p className="font-mono-tabular text-[12.5px] font-semibold text-[#171614]">
                       {session.enrolled}
-                      <span className="font-normal text-[#7B8190]">
+                      <span className="font-sans font-normal text-[#787268]">
                         {' '}
                         / {session.capacity} enrolled
                       </span>
                     </p>
-                    <div className="h-[4px] w-24 overflow-hidden rounded-full bg-[#EFECE6] sm:w-full">
+                    <div className="h-[4px] w-24 overflow-hidden rounded-full bg-[#EDE8DE] sm:w-full">
                       <div
                         className="h-full rounded-full"
                         style={{
                           width: `${fillRatio}%`,
-                          backgroundColor: fillRatio >= 90 ? '#C9212B' : '#20232B',
+                          backgroundColor:
+                            fillRatio >= 90 ? '#B92922' : '#1E3251',
                         }}
                       />
                     </div>
@@ -143,14 +149,14 @@ export const UpcomingClasses: React.FC<UpcomingClassesProps> = ({
         </div>
       )}
 
-      <div className="flex items-center justify-between border-t border-[#EFECE6] px-6 py-3">
-        <span className="text-[12px] text-[#7B8190]">
+      <div className="flex items-center justify-between border-t border-[#EDE8DE] bg-[#FAF8F4]/70 px-6 py-3.5 sm:px-7">
+        <span className="text-[12px] text-[#787268]">
           Synchronised with DojoFLOW Sensei roll-call rosters
         </span>
         <button
           type="button"
           onClick={() => onNavigateModule('schedules')}
-          className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#20232B] hover:text-[#C9212B] transition-colors cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#171614] hover:text-[#B92922] transition-colors cursor-pointer whitespace-nowrap"
         >
           <span>Full schedule</span>
           <ArrowRight className="h-3.5 w-3.5" />

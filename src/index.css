@@ -1,35 +1,74 @@
 @import "tailwindcss";
 
 @theme {
-  /* Brand & Identity Palette */
-  --color-crimson: #C9212B;
-  --color-crimson-deep: #971923;
-  --color-crimson-subtle: #FDF3F3;
-  --color-charcoal: #20232B;
-  --color-charcoal-elevated: #2A2E38;
-  --color-charcoal-muted: #4E5463;
-  --color-canvas: #F7F6F3;
+  /* =========================================================================
+   * DojoFLOW Universal Design System Tokens
+   * Concept: Japanese Zen × Traditional Karate × Contemporary Precision
+   * 60% Washi Paper Canvas · 30% Sumi Ink & Hinoki Neutrals · 10% Shu-iro / Ai-iro Accents
+   * ========================================================================= */
+
+  /* Sumi Charcoal / Ink Black */
+  --color-sumi: #171614;
+  --color-sumi-elevated: #23211E;
+  --color-sumi-soft: #2E2B27;
+  --color-sumi-muted: #534F49;
+
+  /* Warm Ivory / Washi Paper Canvas & Surfaces */
+  --color-washi: #F4F1EA;
+  --color-washi-soft: #FAF8F4;
   --color-surface: #FFFFFF;
-  --color-surface-subtle: #FBFBF9;
-  --color-border-hairline: #E7E5E0;
-  --color-border-strong: #D6D3CC;
-  --color-ink-primary: #20232B;
-  --color-ink-secondary: #555B6A;
-  --color-ink-tertiary: #7B8190;
+  --color-surface-subtle: #FAF8F4;
 
-  /* Semantic Status Colors (used strictly with explicit text labels) */
-  --color-status-positive: #1F7A4D;
-  --color-status-warning: #B46312;
-  --color-status-alert: #C9212B;
+  /* Natural Hinoki Wood & Stone Structural Neutrals */
+  --color-hinoki: #C8B598;
+  --color-hinoki-subtle: #F2ECE1;
+  --color-border-hairline: #E6E0D5;
+  --color-border-strong: #CFC7B8;
 
-  /* Typography */
-  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* Typography Ink Hierarchy (WCAG AA Verified) */
+  --color-ink-primary: #171614;
+  --color-ink-secondary: #534F49;
+  --color-ink-tertiary: #787268;
+
+  /* Japanese Vermilion (Shu-iro) — High-Intent Primary Accent */
+  --color-vermilion: #B92922;
+  --color-vermilion-deep: #911E19;
+  --color-vermilion-subtle: #FBF1EF;
+  --color-vermilion-border: #EBC4BF;
+
+  /* Deep Indigo (Ai-iro) — Secondary Analytical & Structural Accent */
+  --color-indigo: #1E3251;
+  --color-indigo-deep: #15243B;
+  --color-indigo-subtle: #EEF2F7;
+
+  /* Semantic Status Colors (strictly paired with explicit text labels) */
+  --color-status-positive: #1F6B48;
+  --color-status-positive-subtle: #EDF6F1;
+  --color-status-positive-border: #C1DFCE;
+  --color-status-warning: #A55A10;
+  --color-status-warning-subtle: #FDF6EB;
+  --color-status-warning-border: #E8CFA4;
+  --color-status-alert: #B92922;
+
+  /* Legacy alias preservation */
+  --color-crimson: #B92922;
+  --color-crimson-deep: #911E19;
+  --color-crimson-subtle: #FBF1EF;
+  --color-charcoal: #171614;
+  --color-charcoal-elevated: #23211E;
+  --color-charcoal-muted: #534F49;
+  --color-canvas: #F4F1EA;
+
+  /* 2+1 Typography System */
+  --font-display: "Shippori Mincho", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
   html {
     font-family: var(--font-sans);
-    background-color: var(--color-canvas);
+    background-color: var(--color-washi);
     color: var(--color-ink-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -44,22 +83,42 @@
   [role="button"],
   a,
   select,
-  input {
-    transition-duration: 150ms;
+  input,
+  textarea {
+    transition-duration: 160ms;
     transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-crimson);
+    outline: 2px solid var(--color-vermilion);
     outline-offset: 2px;
   }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle custom scrollbars for sidebar & data tables */
+/* Subtle washi paper radial atmosphere — zero noise clutter */
+.washi-backdrop {
+  background-color: #F4F1EA;
+  background-image: radial-gradient(
+    circle at 86% 0%,
+    rgba(200, 181, 152, 0.16) 0%,
+    rgba(244, 241, 234, 0) 44%
+  );
+}
+
+/* Subtle custom scrollbars for Sumi sidebar & Washi data tables */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -70,12 +129,27 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(32, 35, 43, 0.16);
+  background: rgba(23, 22, 20, 0.18);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(32, 35, 43, 0.28);
+  background: rgba(23, 22, 20, 0.32);
+}
+
+@keyframes enso-pulse {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+}
+
+.animate-enso-calm {
+  animation: enso-pulse 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

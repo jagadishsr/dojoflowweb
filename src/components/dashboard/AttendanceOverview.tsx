@@ -34,7 +34,9 @@ export const AttendanceOverview: React.FC<AttendanceOverviewProps> = ({
     const totalAttended = visibleSeries.reduce((acc, d) => acc + d.attended, 0);
     const totalScheduled = visibleSeries.reduce((acc, d) => acc + d.scheduled, 0);
     const avgRate =
-      totalScheduled > 0 ? Math.round((totalAttended / totalScheduled) * 1000) / 10 : 0;
+      totalScheduled > 0
+        ? Math.round((totalAttended / totalScheduled) * 1000) / 10
+        : 0;
 
     const peakDay = visibleSeries.reduce(
       (best, item) => (item.attended > best.attended ? item : best),
@@ -51,7 +53,6 @@ export const AttendanceOverview: React.FC<AttendanceOverviewProps> = ({
 
   const maxCapacity = useMemo(() => {
     const peak = Math.max(...visibleSeries.map((d) => d.scheduled), 10);
-    // Round up cleanly to nearest 20 or 50 for readable gridlines
     const step = peak > 120 ? 50 : 20;
     return Math.ceil(peak / step) * step;
   }, [visibleSeries]);
@@ -94,228 +95,255 @@ export const AttendanceOverview: React.FC<AttendanceOverviewProps> = ({
             description="Daily attendance check-in ratios will appear once attendance sessions are recorded for this scope."
           />
         ) : (
-        <div>
-          {/* Inline Quantitative Summary Strip */}
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#EFECE6] pb-4">
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
-              <div>
-                <p className="text-[11.5px] font-medium text-[#7B8190]">
-                  Average Attendance Rate
-                </p>
-                <p className="mt-0.5 text-[20px] font-bold tracking-[-0.02em] text-[#20232B] tabular-nums">
-                  {stats.avgRate.toFixed(1)}%
-                </p>
-              </div>
-              <div>
-                <p className="text-[11.5px] font-medium text-[#7B8190]">
-                  Total Check-ins
-                </p>
-                <p className="mt-0.5 text-[20px] font-bold tracking-[-0.02em] text-[#20232B] tabular-nums">
-                  {formatIndianNumber(stats.totalAttended)}
-                  <span className="ml-1 text-[13px] font-medium text-[#7B8190]">
-                    / {formatIndianNumber(stats.totalScheduled)}
-                  </span>
-                </p>
-              </div>
-              <div>
-                <p className="text-[11.5px] font-medium text-[#7B8190]">
-                  Peak Session Day
-                </p>
-                <p className="mt-0.5 text-[15px] font-semibold text-[#20232B] tabular-nums">
-                  {stats.peakDay.label} · {stats.peakDay.attended} karatekas
-                </p>
-              </div>
-            </div>
-
-            {/* Quiet Legend */}
-            <div className="flex items-center gap-4 text-[12px] font-medium text-[#555B6A]">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#20232B]" aria-hidden="true" />
-                Checked in
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#C9212B]" aria-hidden="true" />
-                Today
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-[2px] bg-[#ECEAE4]" aria-hidden="true" />
-                Scheduled
-              </span>
-            </div>
-          </div>
-
-          {/* Interactive Precision SVG Chart */}
-          <div className="relative">
-            {/* Clean Detail Readout Bar */}
-            <div className="mb-3 flex min-h-[22px] items-center justify-between text-[12.5px]">
-              {activeHoveredPoint ? (
-                <div className="flex flex-wrap items-center gap-x-2 text-[#20232B] tabular-nums">
-                  <span className="font-bold">
-                    {activeHoveredPoint.shortDay}, {activeHoveredPoint.label}
-                  </span>
-                  <span className="text-[#CFCBC2]" aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="font-semibold text-[#C9212B]">
-                    {activeHoveredPoint.attended} attended
-                  </span>
-                  <span className="text-[#7B8190]">
-                    of {activeHoveredPoint.scheduled} scheduled (
-                    {activeHoveredPoint.scheduled > 0
-                      ? ((activeHoveredPoint.attended / activeHoveredPoint.scheduled) * 100).toFixed(1)
-                      : '0.0'}
-                    %)
-                  </span>
+          <div>
+            {/* Inline Quantitative Summary Strip */}
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-[#EDE8DE] pb-5">
+              <div className="flex flex-wrap items-center gap-x-9 gap-y-3">
+                <div>
+                  <p className="text-[12px] font-medium text-[#787268]">
+                    Average Attendance Rate
+                  </p>
+                  <p className="mt-1 font-display text-[22px] font-bold tracking-[-0.02em] text-[#171614] tabular-nums">
+                    {stats.avgRate.toFixed(1)}%
+                  </p>
                 </div>
-              ) : (
-                <span className="text-[#7B8190]">
-                  Hover or focus any day bar to inspect check-in ratio
+                <div>
+                  <p className="text-[12px] font-medium text-[#787268]">
+                    Total Check-ins
+                  </p>
+                  <p className="mt-1 font-display text-[22px] font-bold tracking-[-0.02em] text-[#171614] tabular-nums">
+                    {formatIndianNumber(stats.totalAttended)}
+                    <span className="ml-1.5 font-mono-tabular text-[13px] font-medium text-[#787268]">
+                      / {formatIndianNumber(stats.totalScheduled)}
+                    </span>
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[12px] font-medium text-[#787268]">
+                    Peak Session Day
+                  </p>
+                  <p className="mt-1.5 text-[15px] font-semibold text-[#171614] tabular-nums">
+                    {stats.peakDay.label} · {stats.peakDay.attended} karatekas
+                  </p>
+                </div>
+              </div>
+
+              {/* Quiet Legend */}
+              <div className="flex items-center gap-4 text-[12px] font-medium text-[#534F49]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-[2px] bg-[#1E3251]"
+                    aria-hidden="true"
+                  />
+                  Checked in
                 </span>
-              )}
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-[2px] bg-[#B92922]"
+                    aria-hidden="true"
+                  />
+                  Today
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-[2px] bg-[#EAE4D8]"
+                    aria-hidden="true"
+                  />
+                  Scheduled
+                </span>
+              </div>
             </div>
 
-            <div className="w-full overflow-x-auto">
-              <svg
-                viewBox="0 0 680 232"
-                className="h-[224px] w-full min-w-[460px] select-none"
-                role="img"
-                aria-label="Daily attendance bar chart comparing checked-in karatekas against scheduled class capacity"
-              >
-                {/* Horizontal Hairline Gridlines & Y-Axis Labels */}
-                {gridValues.map((val) => {
-                  const y = 192 - (val / maxCapacity) * 168;
-                  return (
-                    <g key={val}>
-                      <line
-                        x1="44"
-                        y1={y}
-                        x2="668"
-                        y2={y}
-                        stroke={val === 0 ? '#D6D3CC' : '#EFECE6'}
-                        strokeWidth="1"
-                        strokeDasharray={val === 0 ? undefined : '3 3'}
-                      />
-                      <text
-                        x="36"
-                        y={y + 4}
-                        textAnchor="end"
-                        fill="#7B8190"
-                        fontSize="11"
-                        fontWeight="500"
-                        style={{ fontVariantNumeric: 'tabular-nums' }}
+            {/* Interactive Precision SVG Chart */}
+            <div className="relative">
+              {/* Clean Detail Readout Bar */}
+              <div className="mb-3 flex min-h-[22px] items-center justify-between text-[13px]">
+                {activeHoveredPoint ? (
+                  <div className="flex flex-wrap items-center gap-x-2 text-[#171614] tabular-nums">
+                    <span className="font-bold">
+                      {activeHoveredPoint.shortDay}, {activeHoveredPoint.label}
+                    </span>
+                    <span className="text-[#C8B598]" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="font-semibold text-[#B92922]">
+                      {activeHoveredPoint.attended} attended
+                    </span>
+                    <span className="text-[#787268]">
+                      of {activeHoveredPoint.scheduled} scheduled (
+                      {activeHoveredPoint.scheduled > 0
+                        ? (
+                            (activeHoveredPoint.attended /
+                              activeHoveredPoint.scheduled) *
+                            100
+                          ).toFixed(1)
+                        : '0.0'}
+                      %)
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-[#787268]">
+                    Hover or focus any day bar to inspect check-in ratio
+                  </span>
+                )}
+              </div>
+
+              <div className="w-full overflow-x-auto">
+                <svg
+                  viewBox="0 0 680 236"
+                  className="h-[232px] w-full min-w-[460px] select-none"
+                  role="img"
+                  aria-label="Daily attendance bar chart comparing checked-in karatekas against scheduled class capacity"
+                >
+                  {/* Horizontal Hairline Gridlines & Y-Axis Labels */}
+                  {gridValues.map((val) => {
+                    const y = 194 - (val / maxCapacity) * 168;
+                    return (
+                      <g key={val}>
+                        <line
+                          x1="44"
+                          y1={y}
+                          x2="668"
+                          y2={y}
+                          stroke={val === 0 ? '#CFC7B8' : '#EDE8DE'}
+                          strokeWidth="1"
+                          strokeDasharray={val === 0 ? undefined : '3 3'}
+                        />
+                        <text
+                          x="36"
+                          y={y + 4}
+                          textAnchor="end"
+                          fill="#787268"
+                          fontSize="11"
+                          fontWeight="500"
+                          style={{
+                            fontVariantNumeric: 'tabular-nums',
+                            fontFamily: 'var(--font-mono)',
+                          }}
+                        >
+                          {val}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Bars */}
+                  {visibleSeries.map((point, index) => {
+                    const chartWidth = 612;
+                    const slotWidth = chartWidth / visibleSeries.length;
+                    const barWidth = Math.min(34, Math.max(16, slotWidth * 0.46));
+                    const centerX = 52 + slotWidth * index + slotWidth / 2;
+                    const x = centerX - barWidth / 2;
+
+                    const scheduledHeight = Math.max(
+                      2,
+                      (point.scheduled / maxCapacity) * 168,
+                    );
+                    const attendedHeight = Math.max(
+                      2,
+                      (point.attended / maxCapacity) * 168,
+                    );
+                    const scheduledY = 194 - scheduledHeight;
+                    const attendedY = 194 - attendedHeight;
+
+                    const isHovered = hoveredIndex === index;
+                    const barFill =
+                      point.isToday || isHovered ? '#B92922' : '#1E3251';
+
+                    return (
+                      <g
+                        key={point.dateIso}
+                        className="cursor-pointer"
+                        tabIndex={0}
+                        role="button"
+                        aria-label={`${point.label}: ${point.attended} of ${point.scheduled} karatekas attended`}
+                        onMouseEnter={() => setHoveredIndex(index)}
+                        onMouseLeave={() => setHoveredIndex(null)}
+                        onFocus={() => setHoveredIndex(index)}
+                        onBlur={() => setHoveredIndex(null)}
                       >
-                        {val}
-                      </text>
-                    </g>
-                  );
-                })}
+                        {/* Invisible full-column hover target */}
+                        <rect
+                          x={centerX - slotWidth / 2}
+                          y="16"
+                          width={slotWidth}
+                          height="212"
+                          fill="transparent"
+                        />
 
-                {/* Bars */}
-                {visibleSeries.map((point, index) => {
-                  const chartWidth = 612;
-                  const slotWidth = chartWidth / visibleSeries.length;
-                  const barWidth = Math.min(34, Math.max(16, slotWidth * 0.48));
-                  const centerX = 52 + slotWidth * index + slotWidth / 2;
-                  const x = centerX - barWidth / 2;
+                        {/* Scheduled Capacity Track */}
+                        <rect
+                          x={x}
+                          y={scheduledY}
+                          width={barWidth}
+                          height={scheduledHeight}
+                          rx="2"
+                          fill={isHovered ? '#E2DACB' : '#EAE4D8'}
+                        />
 
-                  const scheduledHeight = Math.max(
-                    2,
-                    (point.scheduled / maxCapacity) * 168,
-                  );
-                  const attendedHeight = Math.max(
-                    2,
-                    (point.attended / maxCapacity) * 168,
-                  );
-                  const scheduledY = 192 - scheduledHeight;
-                  const attendedY = 192 - attendedHeight;
+                        {/* Actual Attended Bar */}
+                        <rect
+                          x={x}
+                          y={attendedY}
+                          width={barWidth}
+                          height={attendedHeight}
+                          rx="2"
+                          fill={barFill}
+                          opacity={hoveredIndex !== null && !isHovered ? 0.5 : 1}
+                        />
 
-                  const isHovered = hoveredIndex === index;
-                  const barFill =
-                    point.isToday || isHovered ? '#C9212B' : '#20232B';
+                        {/* Value label above hovered or today's bar in 7d mode */}
+                        {(isHovered ||
+                          (viewMode === '7d' &&
+                            point.isToday &&
+                            hoveredIndex === null)) && (
+                          <text
+                            x={centerX}
+                            y={scheduledY - 8}
+                            textAnchor="middle"
+                            fill={
+                              point.isToday || isHovered ? '#911E19' : '#171614'
+                            }
+                            fontSize="11.5"
+                            fontWeight="600"
+                            style={{
+                              fontVariantNumeric: 'tabular-nums',
+                              fontFamily: 'var(--font-mono)',
+                            }}
+                          >
+                            {point.attended}
+                          </text>
+                        )}
 
-                  return (
-                    <g
-                      key={point.dateIso}
-                      className="cursor-pointer"
-                      tabIndex={0}
-                      role="button"
-                      aria-label={`${point.label}: ${point.attended} of ${point.scheduled} karatekas attended`}
-                      onMouseEnter={() => setHoveredIndex(index)}
-                      onMouseLeave={() => setHoveredIndex(null)}
-                      onFocus={() => setHoveredIndex(index)}
-                      onBlur={() => setHoveredIndex(null)}
-                    >
-                      {/* Invisible full-column hover target */}
-                      <rect
-                        x={centerX - slotWidth / 2}
-                        y="16"
-                        width={slotWidth}
-                        height="208"
-                        fill="transparent"
-                      />
-
-                      {/* Scheduled Capacity Track */}
-                      <rect
-                        x={x}
-                        y={scheduledY}
-                        width={barWidth}
-                        height={scheduledHeight}
-                        rx="3"
-                        fill={isHovered ? '#E5E2DA' : '#ECEAE4'}
-                      />
-
-                      {/* Actual Attended Bar */}
-                      <rect
-                        x={x}
-                        y={attendedY}
-                        width={barWidth}
-                        height={attendedHeight}
-                        rx="3"
-                        fill={barFill}
-                        opacity={hoveredIndex !== null && !isHovered ? 0.55 : 1}
-                      />
-
-                      {/* Value label above hovered or today's bar in 7d mode */}
-                      {(isHovered || (viewMode === '7d' && point.isToday && hoveredIndex === null)) && (
+                        {/* X-Axis Day Label */}
                         <text
                           x={centerX}
-                          y={scheduledY - 7}
+                          y="214"
                           textAnchor="middle"
-                          fill={point.isToday || isHovered ? '#971923' : '#20232B'}
+                          fill={
+                            point.isToday || isHovered ? '#171614' : '#787268'
+                          }
                           fontSize="11"
-                          fontWeight="700"
-                          style={{ fontVariantNumeric: 'tabular-nums' }}
+                          fontWeight={point.isToday || isHovered ? '700' : '500'}
                         >
-                          {point.attended}
+                          {(() => {
+                            const dayToken =
+                              point.label.split(' ')[0] ||
+                              point.dateIso.slice(8, 10);
+                            return viewMode === '7d'
+                              ? point.isToday
+                                ? 'Today'
+                                : `${point.shortDay} ${dayToken}`
+                              : dayToken;
+                          })()}
                         </text>
-                      )}
-
-                      {/* X-Axis Day Label */}
-                      <text
-                        x={centerX}
-                        y="211"
-                        textAnchor="middle"
-                        fill={point.isToday || isHovered ? '#20232B' : '#7B8190'}
-                        fontSize="11"
-                        fontWeight={point.isToday || isHovered ? '700' : '500'}
-                      >
-                        {(() => {
-                          const dayToken =
-                            point.label.split(' ')[0] || point.dateIso.slice(8, 10);
-                          return viewMode === '7d'
-                            ? point.isToday
-                              ? 'Today'
-                              : `${point.shortDay} ${dayToken}`
-                            : dayToken;
-                        })()}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
             </div>
           </div>
-        </div>
         )
       ) : dojos.length === 0 ? (
         <EmptyState
@@ -325,14 +353,16 @@ export const AttendanceOverview: React.FC<AttendanceOverviewProps> = ({
       ) : (
         /* Comparative Dojo Breakdown View */
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-[12px] text-[#7B8190]">
-            <span>Click any dojo row to scope the entire dashboard to that branch</span>
-            <span className="tabular-nums">
+          <div className="flex items-center justify-between text-[12.5px] text-[#787268]">
+            <span>
+              Click any dojo row to scope the entire dashboard to that branch
+            </span>
+            <span className="font-mono-tabular">
               Today · {formatDateDDMMMYYYY(new Date())}
             </span>
           </div>
 
-          <div className="divide-y divide-[#EFECE6] border-t border-[#EFECE6]">
+          <div className="divide-y divide-[#EDE8DE] border-t border-[#EDE8DE]">
             {dojos.map((dojo) => {
               let attended = dojo.todayAttended;
               let scheduled = dojo.todayExpected;
@@ -359,24 +389,24 @@ export const AttendanceOverview: React.FC<AttendanceOverviewProps> = ({
                   key={dojo.id}
                   type="button"
                   onClick={() => onSelectDojo(isSelected ? 'all' : dojo.id)}
-                  className={`block w-full py-3.5 text-left transition-colors hover:bg-[#FBFBF9] cursor-pointer ${
-                    isSelected ? 'bg-[#FDF3F3]/60 px-2 -mx-2 rounded-lg' : ''
+                  className={`block w-full py-4 text-left transition-colors hover:bg-[#FAF8F4] cursor-pointer ${
+                    isSelected ? '-mx-2.5 rounded-md bg-[#FBF1EF]/65 px-2.5' : ''
                   }`}
                 >
                   <div className="flex items-baseline justify-between gap-3">
                     <div className="min-w-0">
-                      <span className="text-[13.5px] font-semibold text-[#20232B]">
+                      <span className="text-[14px] font-semibold text-[#171614]">
                         {dojo.name}
                       </span>
-                      <span className="ml-2 text-[12px] text-[#7B8190]">
+                      <span className="ml-2 text-[12.5px] text-[#787268]">
                         {dojo.leadInstructor}
                       </span>
                     </div>
                     <div className="shrink-0 text-right tabular-nums">
-                      <span className="text-[13.5px] font-bold text-[#20232B]">
+                      <span className="font-mono-tabular text-[14px] font-semibold text-[#171614]">
                         {hasData ? `${rate.toFixed(1)}%` : '—'}
                       </span>
-                      <span className="ml-2 text-[12px] text-[#7B8190]">
+                      <span className="ml-2 text-[12.5px] text-[#787268]">
                         {hasData
                           ? `${attended} / ${scheduled}`
                           : 'No sessions recorded'}
@@ -384,12 +414,12 @@ export const AttendanceOverview: React.FC<AttendanceOverviewProps> = ({
                     </div>
                   </div>
 
-                  <div className="mt-2 h-[5px] w-full overflow-hidden rounded-full bg-[#EFECE6]">
+                  <div className="mt-2.5 h-[5px] w-full overflow-hidden rounded-full bg-[#EDE8DE]">
                     <div
                       className="h-full rounded-full transition-all"
                       style={{
                         width: `${hasData ? Math.min(100, rate) : 0}%`,
-                        backgroundColor: isSelected ? '#C9212B' : '#20232B',
+                        backgroundColor: isSelected ? '#B92922' : '#1E3251',
                       }}
                     />
                   </div>

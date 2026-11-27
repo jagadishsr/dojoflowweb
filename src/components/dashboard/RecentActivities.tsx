@@ -9,12 +9,18 @@ interface RecentActivitiesProps {
 
 type ActivityFilter = 'All' | ActivityItem['category'];
 
-const CATEGORY_FILTERS: ActivityFilter[] = ['All', 'Grading', 'Fees', 'Attendance'];
+const CATEGORY_FILTERS: ActivityFilter[] = [
+  'All',
+  'Grading',
+  'Fees',
+  'Attendance',
+];
 
 export const RecentActivities: React.FC<RecentActivitiesProps> = ({
   activities,
 }) => {
-  const [selectedCategory, setSelectedCategory] = useState<ActivityFilter>('All');
+  const [selectedCategory, setSelectedCategory] =
+    useState<ActivityFilter>('All');
 
   const visibleActivities = useMemo(() => {
     if (selectedCategory === 'All') return activities;
@@ -41,10 +47,10 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => setSelectedCategory(cat)}
-                className={`rounded-md px-2.5 py-1 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                className={`rounded-[4px] px-2.5 py-1 text-[12px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-[#20232B] text-white'
-                    : 'text-[#555B6A] hover:bg-[#F7F6F3] hover:text-[#20232B]'
+                    ? 'bg-[#171614] text-[#FAF8F4]'
+                    : 'text-[#534F49] hover:bg-[#F4F1EA] hover:text-[#171614]'
                 }`}
               >
                 {cat}
@@ -62,37 +68,39 @@ export const RecentActivities: React.FC<RecentActivitiesProps> = ({
           onAction={() => setSelectedCategory('All')}
         />
       ) : (
-        <ul className="divide-y divide-[#EFECE6]">
+        <ul className="divide-y divide-[#EDE8DE]">
           {visibleActivities.map((item) => (
-            <li key={item.id} className="px-6 py-4">
+            <li key={item.id} className="px-6 py-4.5 sm:px-7">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[13.5px] font-semibold text-[#20232B]">
+                <p className="text-[14px] font-semibold text-[#171614]">
                   {item.summary}
                 </p>
-                <span className="shrink-0 text-[11.5px] font-medium text-[#7B8190] tabular-nums">
+                <span className="shrink-0 font-mono-tabular text-[11.5px] text-[#787268]">
                   {item.timestampLabel}
                 </span>
               </div>
 
-              <p className="mt-1 text-[12.5px] leading-relaxed text-[#555B6A]">
+              <p className="mt-1 text-[13px] leading-relaxed text-[#534F49]">
                 {item.detail}
               </p>
 
-              <p className="mt-1.5 text-[11.5px] text-[#7B8190]">
+              <p className="mt-2 text-[12px] text-[#787268]">
                 <span
                   className={
                     item.category === 'Grading'
-                      ? 'font-semibold text-[#971923]'
-                      : 'font-semibold text-[#20232B]'
+                      ? 'font-semibold text-[#911E19]'
+                      : item.category === 'Fees'
+                        ? 'font-semibold text-[#1F6B48]'
+                        : 'font-semibold text-[#1E3251]'
                   }
                 >
                   {item.category}
                 </span>
-                <span className="mx-1.5 text-[#CFCBC2]" aria-hidden="true">
+                <span className="mx-1.5 text-[#C8B598]" aria-hidden="true">
                   ·
                 </span>
                 <span>{item.dojoName}</span>
-                <span className="mx-1.5 text-[#CFCBC2]" aria-hidden="true">
+                <span className="mx-1.5 text-[#C8B598]" aria-hidden="true">
                   ·
                 </span>
                 <span>{item.actor}</span>

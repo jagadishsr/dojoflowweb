@@ -61,7 +61,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   onSignOut,
   onOpenLiveSignIn,
 }) => {
-  const [openMenu, setOpenMenu] = useState<'dojo' | 'notifications' | 'profile' | null>(null);
+  const [openMenu, setOpenMenu] = useState<
+    'dojo' | 'notifications' | 'profile' | null
+  >(null);
   const headerControlsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -102,64 +104,67 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#E7E5E0] bg-[#FFFFFF] px-4 sm:px-6 lg:px-8">
-      {/* Left Zone: Mobile trigger + Organisation Name / Context Breadcrumb */}
+    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#E6E0D5] bg-[#FAF8F4]/95 px-4 backdrop-blur-sm sm:px-7 lg:px-10">
+      {/* Left Zone: Mobile trigger + Organisation / Module Contextual Breadcrumb */}
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={onOpenMobileMenu}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#E7E5E0] text-[#20232B] hover:bg-[#F7F6F3] lg:hidden cursor-pointer"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#E6E0D5] bg-[#FFFFFF] text-[#171614] hover:border-[#171614] lg:hidden cursor-pointer"
           aria-label="Open navigation menu"
         >
           <Menu className="h-5 w-5" />
         </button>
 
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="truncate text-[14.5px] font-bold tracking-[-0.015em] text-[#20232B]">
+          <span className="font-display truncate text-[16px] font-bold tracking-[-0.015em] text-[#171614]">
             {organisation.name}
           </span>
           <span
-            className="hidden text-[#D6D3CC] sm:inline"
+            className="hidden text-[#C8B598] sm:inline"
             aria-hidden="true"
           >
             /
           </span>
-          <span className="hidden truncate text-[13.5px] font-medium text-[#7B8190] sm:inline">
+          <span className="hidden truncate text-[13.5px] font-medium text-[#534F49] sm:inline">
             {activeModuleLabel}
           </span>
           <span
-            className="hidden text-[#D6D3CC] xl:inline"
+            className="hidden text-[#C8B598] xl:inline"
             aria-hidden="true"
           >
             ·
           </span>
           <span
-            className={`hidden shrink-0 text-[11.5px] font-semibold tracking-[0.04em] xl:inline ${
-              dataMode === 'api' ? 'text-[#1F7A4D]' : 'text-[#971923]'
+            className={`hidden shrink-0 text-[12px] font-semibold tracking-[0.03em] xl:inline ${
+              dataMode === 'api' ? 'text-[#1F6B48]' : 'text-[#911E19]'
             }`}
           >
-            {dataMode === 'api' ? 'LIVE API' : 'DEMO DATA'}
+            {dataMode === 'api' ? 'Live API' : 'Demo Preview'}
           </span>
         </div>
       </div>
 
       {/* Right Zone: Dojo Selector, Notifications, Administrator Profile */}
-      <div ref={headerControlsRef} className="flex shrink-0 items-center gap-2 sm:gap-3">
-        {/* Dojo Selector */}
+      <div
+        ref={headerControlsRef}
+        className="flex shrink-0 items-center gap-2.5 sm:gap-3"
+      >
+        {/* Dojo Scope Selector */}
         <div className="relative">
           <button
             type="button"
             onClick={() => toggleMenu('dojo')}
             aria-expanded={openMenu === 'dojo'}
             aria-haspopup="listbox"
-            className="flex h-10 items-center gap-2 rounded-lg border border-[#E7E5E0] bg-[#FBFBF9] px-3 text-[13px] font-semibold text-[#20232B] hover:border-[#CFCBC2] hover:bg-[#FFFFFF] transition-colors cursor-pointer whitespace-nowrap"
+            className="flex h-10 items-center gap-2 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-3.5 text-[13px] font-semibold text-[#171614] hover:border-[#171614] transition-colors cursor-pointer whitespace-nowrap"
           >
-            <Building2 className="h-4 w-4 shrink-0 text-[#7B8190]" />
+            <Building2 className="h-4 w-4 shrink-0 text-[#787268]" />
             <span className="max-w-[110px] truncate sm:max-w-[180px]">
               {dojoSelectorLabel}
             </span>
             <ChevronDown
-              className={`h-4 w-4 shrink-0 text-[#7B8190] transition-transform ${
+              className={`h-4 w-4 shrink-0 text-[#787268] transition-transform ${
                 openMenu === 'dojo' ? 'rotate-180' : ''
               }`}
             />
@@ -169,10 +174,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             <div
               role="listbox"
               aria-label="Select dojo scope"
-              className="absolute right-0 mt-2 w-72 rounded-xl border border-[#E7E5E0] bg-[#FFFFFF] py-1.5 shadow-[0_12px_32px_rgba(32,35,43,0.09)]"
+              className="absolute right-0 mt-2 w-76 rounded-lg border border-[#E6E0D5] bg-[#FFFFFF] py-1.5 shadow-[0_14px_36px_rgba(23,22,20,0.12)]"
             >
-              <div className="border-b border-[#EFECE6] px-3.5 py-2">
-                <p className="text-[11.5px] font-semibold text-[#7B8190]">
+              <div className="border-b border-[#EDE8DE] px-4 py-2.5">
+                <p className="text-[12px] font-semibold text-[#787268]">
                   Filter administration view by dojo
                 </p>
               </div>
@@ -185,15 +190,15 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     onSelectDojo('all');
                     setOpenMenu(null);
                   }}
-                  className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-[13px] transition-colors cursor-pointer ${
+                  className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-[13.5px] transition-colors cursor-pointer ${
                     selectedDojoId === 'all'
-                      ? 'bg-[#FDF3F3] font-semibold text-[#971923]'
-                      : 'text-[#20232B] hover:bg-[#F7F6F3]'
+                      ? 'bg-[#FBF1EF] font-semibold text-[#911E19]'
+                      : 'text-[#171614] hover:bg-[#FAF8F4]'
                   }`}
                 >
                   <div>
                     <p>All Dojos</p>
-                    <p className="text-[11.5px] font-normal text-[#7B8190]">
+                    <p className="text-[12px] font-normal text-[#787268]">
                       {dojos.length} {dojos.length === 1 ? 'branch' : 'branches'}
                       {dataMode === 'demo' && (
                         <>
@@ -209,7 +214,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                     </p>
                   </div>
                   {selectedDojoId === 'all' && (
-                    <Check className="h-4 w-4 shrink-0 text-[#C9212B]" />
+                    <Check className="h-4 w-4 shrink-0 text-[#B92922]" />
                   )}
                 </button>
 
@@ -226,22 +231,22 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                         onSelectDojo(dojo.id);
                         setOpenMenu(null);
                       }}
-                      className={`flex w-full items-center justify-between px-3.5 py-2 text-left text-[13px] transition-colors cursor-pointer ${
+                      className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-[13.5px] transition-colors cursor-pointer ${
                         isSelected
-                          ? 'bg-[#FDF3F3] font-semibold text-[#971923]'
-                          : 'text-[#20232B] hover:bg-[#F7F6F3]'
+                          ? 'bg-[#FBF1EF] font-semibold text-[#911E19]'
+                          : 'text-[#171614] hover:bg-[#FAF8F4]'
                       }`}
                     >
                       <div className="min-w-0 pr-2">
                         <p className="truncate">
                           <span>{dojo.name}</span>
                           {archived && (
-                            <span className="ml-1.5 text-[11.5px] font-medium text-[#7B8190]">
+                            <span className="ml-1.5 text-[12px] font-medium text-[#787268]">
                               (Archived)
                             </span>
                           )}
                         </p>
-                        <p className="truncate text-[11.5px] font-normal text-[#7B8190]">
+                        <p className="truncate text-[12px] font-normal text-[#787268]">
                           {dojo.code} ·{' '}
                           {dataMode === 'demo' ? (
                             <>
@@ -256,7 +261,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                         </p>
                       </div>
                       {isSelected && (
-                        <Check className="h-4 w-4 shrink-0 text-[#C9212B]" />
+                        <Check className="h-4 w-4 shrink-0 text-[#B92922]" />
                       )}
                     </button>
                   );
@@ -273,22 +278,24 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             onClick={() => toggleMenu('notifications')}
             aria-expanded={openMenu === 'notifications'}
             aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ''}`}
-            className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] text-[#20232B] hover:border-[#CFCBC2] hover:bg-[#FBFBF9] transition-colors cursor-pointer"
+            className="relative flex h-10 w-10 items-center justify-center rounded-md border border-[#CFC7B8] bg-[#FFFFFF] text-[#171614] hover:border-[#171614] transition-colors cursor-pointer"
           >
-            <Bell className="h-[18px] w-[18px] text-[#4E5463]" />
+            <Bell className="h-[18px] w-[18px] text-[#534F49]" />
             {unreadCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#C9212B] px-1 text-[10.5px] font-bold text-white tabular-nums">
+              <span className="absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#B92922] px-1 text-[10.5px] font-bold text-white tabular-nums">
                 {unreadCount}
               </span>
             )}
           </button>
 
           {openMenu === 'notifications' && (
-            <div className="absolute right-0 mt-2 w-[340px] max-w-[calc(100vw-2rem)] rounded-xl border border-[#E7E5E0] bg-[#FFFFFF] shadow-[0_12px_32px_rgba(32,35,43,0.09)]">
-              <div className="flex items-center justify-between border-b border-[#EFECE6] px-4 py-3">
+            <div className="absolute right-0 mt-2 w-[356px] max-w-[calc(100vw-2rem)] rounded-lg border border-[#E6E0D5] bg-[#FFFFFF] shadow-[0_14px_36px_rgba(23,22,20,0.12)]">
+              <div className="flex items-center justify-between border-b border-[#EDE8DE] bg-[#FAF8F4] px-4 py-3.5 rounded-t-lg">
                 <div>
-                  <p className="text-[13.5px] font-bold text-[#20232B]">Notifications</p>
-                  <p className="text-[11.5px] text-[#7B8190] tabular-nums">
+                  <p className="font-display text-[15px] font-bold text-[#171614]">
+                    Notifications
+                  </p>
+                  <p className="text-[12px] text-[#787268] tabular-nums">
                     {unreadCount} unread updates
                   </p>
                 </div>
@@ -296,7 +303,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                   <button
                     type="button"
                     onClick={onMarkAllNotificationsRead}
-                    className="text-[12px] font-semibold text-[#C9212B] hover:text-[#971923] cursor-pointer whitespace-nowrap"
+                    className="text-[12.5px] font-semibold text-[#B92922] hover:text-[#911E19] cursor-pointer whitespace-nowrap"
                   >
                     Mark all read
                   </button>
@@ -304,16 +311,16 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               </div>
 
               {notifications.length === 0 ? (
-                <div className="px-4 py-8 text-center">
-                  <p className="text-[13px] font-semibold text-[#20232B]">
+                <div className="px-5 py-9 text-center">
+                  <p className="font-display text-[15px] font-bold text-[#171614]">
                     No notifications
                   </p>
-                  <p className="mt-1 text-[12px] text-[#7B8190]">
+                  <p className="mt-1 text-[12.5px] text-[#787268]">
                     Updates will appear here when available.
                   </p>
                 </div>
               ) : (
-                <ul className="max-h-[320px] divide-y divide-[#EFECE6] overflow-y-auto">
+                <ul className="max-h-[340px] divide-y divide-[#EDE8DE] overflow-y-auto">
                   {notifications.map((item) => (
                     <li key={item.id}>
                       <button
@@ -323,33 +330,35 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                           onNavigateModule(item.targetModule);
                           setOpenMenu(null);
                         }}
-                        className={`block w-full px-4 py-3 text-left transition-colors hover:bg-[#FBFBF9] cursor-pointer ${
-                          !item.read ? 'bg-[#FDF3F3]/40' : ''
+                        className={`block w-full px-4 py-3.5 text-left transition-colors hover:bg-[#FAF8F4] cursor-pointer ${
+                          !item.read ? 'bg-[#FBF1EF]/45' : ''
                         }`}
                       >
                         <div className="flex items-baseline justify-between gap-2">
                           <p
-                            className={`text-[13px] ${
+                            className={`text-[13.5px] ${
                               !item.read
-                                ? 'font-semibold text-[#20232B]'
-                                : 'font-medium text-[#555B6A]'
+                                ? 'font-semibold text-[#171614]'
+                                : 'font-medium text-[#534F49]'
                             }`}
                           >
                             {item.title}
                           </p>
-                          <span className="shrink-0 text-[11px] text-[#7B8190] tabular-nums">
+                          <span className="shrink-0 font-mono-tabular text-[11px] text-[#787268]">
                             {item.timeAgo}
                           </span>
                         </div>
-                        <p className="mt-1 text-[12px] leading-relaxed text-[#555B6A]">
+                        <p className="mt-1 text-[12.5px] leading-relaxed text-[#534F49]">
                           {item.message}
                         </p>
-                        <p className="mt-1.5 text-[11.5px] text-[#7B8190]">
+                        <p className="mt-1.5 text-[11.5px] text-[#787268]">
                           {item.dojoName}
                           {!item.read && (
                             <>
                               <span aria-hidden="true"> · </span>
-                              <span className="font-semibold text-[#C9212B]">Unread</span>
+                              <span className="font-semibold text-[#B92922]">
+                                Unread
+                              </span>
                             </>
                           )}
                         </p>
@@ -363,7 +372,10 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         </div>
 
         {/* Hairline Divider */}
-        <div className="hidden h-6 w-px bg-[#E7E5E0] sm:block" aria-hidden="true" />
+        <div
+          className="hidden h-6 w-px bg-[#E6E0D5] sm:block"
+          aria-hidden="true"
+        />
 
         {/* Administrator Profile */}
         <div className="relative">
@@ -371,47 +383,47 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             type="button"
             onClick={() => toggleMenu('profile')}
             aria-expanded={openMenu === 'profile'}
-            className="flex h-10 items-center gap-2.5 rounded-lg px-1.5 pr-2 text-left hover:bg-[#F7F6F3] transition-colors cursor-pointer"
+            className="flex h-10 items-center gap-2.5 rounded-md px-1.5 pr-2 text-left hover:bg-[#EDE8DE]/60 transition-colors cursor-pointer"
           >
             <div
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#20232B] text-[12px] font-bold tracking-[0.02em] text-white"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[5px] bg-[#171614] font-display text-[12.5px] font-bold tracking-[0.02em] text-[#FAF8F4]"
               aria-hidden="true"
             >
               {currentAdmin.initials}
             </div>
             <div className="hidden leading-tight md:block">
-              <p className="text-[13px] font-semibold text-[#20232B] whitespace-nowrap">
+              <p className="text-[13.5px] font-semibold text-[#171614] whitespace-nowrap">
                 {currentAdmin.name}
               </p>
-              <p className="text-[11.5px] font-medium text-[#7B8190] whitespace-nowrap">
+              <p className="text-[11.5px] font-medium text-[#787268] whitespace-nowrap">
                 {currentAdmin.role}
               </p>
             </div>
             <ChevronDown
-              className={`hidden h-4 w-4 text-[#7B8190] transition-transform md:block ${
+              className={`hidden h-4 w-4 text-[#787268] transition-transform md:block ${
                 openMenu === 'profile' ? 'rotate-180' : ''
               }`}
             />
           </button>
 
           {openMenu === 'profile' && (
-            <div className="absolute right-0 mt-2 w-72 rounded-xl border border-[#E7E5E0] bg-[#FFFFFF] shadow-[0_12px_32px_rgba(32,35,43,0.09)]">
-              <div className="border-b border-[#EFECE6] px-4 py-3.5">
-                <p className="text-[13.5px] font-bold text-[#20232B]">
+            <div className="absolute right-0 mt-2 w-76 rounded-lg border border-[#E6E0D5] bg-[#FFFFFF] shadow-[0_14px_36px_rgba(23,22,20,0.12)]">
+              <div className="border-b border-[#EDE8DE] bg-[#FAF8F4] px-4 py-3.5 rounded-t-lg">
+                <p className="font-display text-[15px] font-bold text-[#171614]">
                   {currentAdmin.name}
                 </p>
-                <p className="mt-0.5 text-[12px] font-medium text-[#555B6A]">
+                <p className="mt-0.5 text-[12.5px] font-medium text-[#534F49]">
                   {currentAdmin.role}
                   {currentAdmin.rank && currentAdmin.rank !== currentAdmin.role
                     ? ` · ${currentAdmin.rank}`
                     : ''}
                 </p>
                 {currentAdmin.email && (
-                  <p className="mt-0.5 truncate text-[11.5px] text-[#7B8190]">
+                  <p className="mt-0.5 truncate text-[12px] text-[#787268]">
                     {currentAdmin.email}
                   </p>
                 )}
-                <p className="mt-1 text-[11.5px] text-[#7B8190]">
+                <p className="mt-1 text-[12px] text-[#787268]">
                   {currentAdmin.assignedScope}
                 </p>
               </div>
@@ -419,8 +431,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               {dataMode === 'api' &&
                 organisations.length > 1 &&
                 onSelectOrganisation && (
-                  <div className="border-b border-[#EFECE6] px-4 py-3">
-                    <p className="text-[11.5px] font-semibold text-[#7B8190]">
+                  <div className="border-b border-[#EDE8DE] px-4 py-3">
+                    <p className="text-[12px] font-semibold text-[#787268]">
                       Authorised organisations
                     </p>
                     <div className="mt-2 space-y-1">
@@ -434,15 +446,15 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                               onSelectOrganisation(org.id);
                               setOpenMenu(null);
                             }}
-                            className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[12.5px] transition-colors cursor-pointer ${
+                            className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
                               isCurrentOrg
-                                ? 'bg-[#FDF3F3] font-semibold text-[#971923]'
-                                : 'text-[#20232B] hover:bg-[#F7F6F3]'
+                                ? 'bg-[#FBF1EF] font-semibold text-[#911E19]'
+                                : 'text-[#171614] hover:bg-[#FAF8F4]'
                             }`}
                           >
                             <span className="truncate">{org.name}</span>
                             {isCurrentOrg && (
-                              <Check className="h-4 w-4 shrink-0 text-[#C9212B]" />
+                              <Check className="h-4 w-4 shrink-0 text-[#B92922]" />
                             )}
                           </button>
                         );
@@ -452,12 +464,13 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 )}
 
               {dataMode === 'demo' && adminProfiles.length > 1 && (
-                <div className="px-4 py-3">
-                  <p className="text-[11.5px] font-semibold text-[#7B8190]">
+                <div className="px-4 py-3.5">
+                  <p className="text-[12px] font-semibold text-[#787268]">
                     Demo administrator perspective
                   </p>
-                  <p className="mt-0.5 text-[11.5px] text-[#7B8190]">
-                    Web administration is restricted to Founder and Top Sensei roles.
+                  <p className="mt-0.5 text-[12px] text-[#787268]">
+                    Web administration is restricted to Founder and Top Sensei
+                    roles.
                   </p>
                   <div className="mt-2.5 space-y-1">
                     {adminProfiles.map((profile) => {
@@ -470,20 +483,20 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                             onSwitchAdminProfile(profile.id);
                             setOpenMenu(null);
                           }}
-                          className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[12.5px] transition-colors cursor-pointer ${
+                          className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-[13px] transition-colors cursor-pointer ${
                             isCurrent
-                              ? 'bg-[#FDF3F3] font-semibold text-[#971923]'
-                              : 'text-[#20232B] hover:bg-[#F7F6F3]'
+                              ? 'bg-[#FBF1EF] font-semibold text-[#911E19]'
+                              : 'text-[#171614] hover:bg-[#FAF8F4]'
                           }`}
                         >
                           <div>
                             <p>{profile.name}</p>
-                            <p className="text-[11.5px] font-normal text-[#7B8190]">
+                            <p className="text-[11.5px] font-normal text-[#787268]">
                               {profile.role}
                             </p>
                           </div>
                           {isCurrent && (
-                            <Check className="h-4 w-4 shrink-0 text-[#C9212B]" />
+                            <Check className="h-4 w-4 shrink-0 text-[#B92922]" />
                           )}
                         </button>
                       );
@@ -492,14 +505,14 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                 </div>
               )}
 
-              <div className="flex flex-col gap-1.5 border-t border-[#EFECE6] px-4 py-2.5">
+              <div className="flex flex-col gap-2 border-t border-[#EDE8DE] px-4 py-3">
                 <button
                   type="button"
                   onClick={() => {
                     onNavigateModule('settings');
                     setOpenMenu(null);
                   }}
-                  className="text-left text-[12.5px] font-semibold text-[#20232B] hover:text-[#C9212B] transition-colors cursor-pointer"
+                  className="text-left text-[13px] font-semibold text-[#171614] hover:text-[#B92922] transition-colors cursor-pointer"
                 >
                   Open Organisation Settings
                 </button>
@@ -511,7 +524,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                       setOpenMenu(null);
                       onSignOut();
                     }}
-                    className="inline-flex items-center gap-1.5 pt-1 text-left text-[12.5px] font-semibold text-[#C9212B] hover:text-[#971923] transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 pt-1 text-left text-[13px] font-semibold text-[#B92922] hover:text-[#911E19] transition-colors cursor-pointer"
                   >
                     <LogOut className="h-3.5 w-3.5" />
                     <span>Sign out</span>
@@ -525,7 +538,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
                       setOpenMenu(null);
                       onOpenLiveSignIn();
                     }}
-                    className="pt-1 text-left text-[12.5px] font-semibold text-[#971923] hover:text-[#C9212B] transition-colors cursor-pointer"
+                    className="pt-1 text-left text-[13px] font-semibold text-[#911E19] hover:text-[#B92922] transition-colors cursor-pointer"
                   >
                     Live Admin Sign-In
                   </button>

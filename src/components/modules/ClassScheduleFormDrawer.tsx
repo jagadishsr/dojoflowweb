@@ -28,6 +28,14 @@ import {
   executeSequentialBatchCreate,
   SequentialBatchOutcome,
 } from '../../utils/batchSubmit';
+import {
+  FORM_CHIP_ACTIVE_CLASS,
+  FORM_CHIP_IDLE_CLASS,
+  FORM_INPUT_CLASS,
+  FORM_INPUT_ERROR_CLASS,
+  FORM_LABEL_CLASS,
+  FORM_SECTION_HEADING_CLASS,
+} from '../../theme/tokens';
 import { FormDrawer } from '../ui/FormDrawer';
 
 /**
@@ -129,11 +137,9 @@ interface ClassScheduleFormDrawerProps {
   onPartialRefresh?: () => Promise<void> | void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const INPUT_ERROR_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#C9212B] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#971923] focus:outline-none disabled:bg-[#F7F6F3]';
-const LABEL_CLASS = 'block text-[12px] font-semibold text-[#555B6A]';
+const INPUT_CLASS = FORM_INPUT_CLASS;
+const INPUT_ERROR_CLASS = FORM_INPUT_ERROR_CLASS;
+const LABEL_CLASS = FORM_LABEL_CLASS;
 
 export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = ({
   open,
@@ -645,7 +651,7 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
         noValidate
       >
         {!isEdit && !resolvedTargetDojo && (
-          <div className="rounded-lg border border-[#E9D2A6] bg-[#FFFBF2] px-3.5 py-2.5 text-[12px] text-[#7A4B0B]">
+          <div className="rounded-md border border-[#E8CFA4] bg-[#FDF6EB] px-4 py-3 text-[12.5px] leading-relaxed text-[#7A4309]">
             Multiple active dojo branches exist. Switch the top dojo selector from{' '}
             <span className="font-semibold">All Dojos</span> to a specific branch
             before creating a class schedule.
@@ -655,14 +661,14 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
         {!isEdit && partialOutcome && partialOutcome.succeeded.length > 0 && (
           <div
             role="status"
-            className="rounded-lg border border-[#D8ECE1] bg-[#F4FBF7] px-3.5 py-2.5 text-[12px] text-[#1F5A3B] space-y-1"
+            className="rounded-md border border-[#C1DFCE] bg-[#EDF6F1] px-4 py-3 text-[12.5px] text-[#175237] space-y-1"
           >
             <p className="font-semibold">
               Already saved ({partialOutcome.succeeded.length}) — list refreshed:
             </p>
             <p>{partialOutcome.succeeded.map((s) => s.label).join(', ')}</p>
             {partialOutcome.failed && (
-              <p className="text-[#971923]">
+              <p className="text-[#911E19]">
                 Failed: <span className="font-semibold">{partialOutcome.failed.label}</span>
                 {partialOutcome.remainingLabels.length > 0
                   ? ` · Not attempted: ${partialOutcome.remainingLabels.join(', ')}`
@@ -676,7 +682,7 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
           {/* 1. Class / Program Name * */}
           <div>
             <label htmlFor="sched-title" className={LABEL_CLASS}>
-              Class / Program Name <span className="text-[#C9212B]">*</span>
+              Class / Program Name <span className="text-[#B92922]">*</span>
             </label>
             <input
               id="sched-title"
@@ -696,7 +702,7 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
           {/* 2. Sensei / Instructor Name * */}
           <div>
             <label htmlFor="sched-instructor" className={LABEL_CLASS}>
-              Sensei / Instructor Name <span className="text-[#C9212B]">*</span>
+              Sensei / Instructor Name <span className="text-[#B92922]">*</span>
             </label>
             <input
               id="sched-instructor"
@@ -716,7 +722,7 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
           <div>
             <label htmlFor="sched-startDate" className={LABEL_CLASS}>
               {frequency === 'One-time' ? 'Session Date' : 'Start Date'}{' '}
-              <span className="text-[#C9212B]">*</span>
+              <span className="text-[#B92922]">*</span>
             </label>
             <input
               id="sched-startDate"
@@ -734,14 +740,14 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
                 }
                 clearErrors();
               }}
-              className={`${INPUT_CLASS} tabular-nums`}
+              className={`${INPUT_CLASS} font-mono-tabular`}
             />
           </div>
 
           {/* 4. Batches / Sessions (Create) OR Session Timing (Edit) */}
-          <div className="space-y-3 border-t border-[#EFECE6] pt-4">
+          <div className="space-y-3.5 border-t border-[#EDE8DE] pt-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+              <span className={FORM_SECTION_HEADING_CLASS}>
                 {isEdit
                   ? 'Session Timing *'
                   : 'Batches / Sessions (Sat & Sun Supported) *'}
@@ -751,22 +757,22 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
                   <button
                     type="button"
                     onClick={() => addBatchSlot()}
-                    className="inline-flex items-center gap-1 rounded-md border border-[#D6D3CC] bg-[#FFFFFF] px-2.5 py-1 text-[11.5px] font-semibold text-[#20232B] hover:border-[#20232B] cursor-pointer"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-2.5 py-1.5 text-[12px] font-semibold text-[#171614] hover:border-[#171614] transition-colors cursor-pointer"
                   >
-                    <Plus className="h-3 w-3" />
+                    <Plus className="h-3.5 w-3.5" />
                     <span>Add Batch</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => addBatchSlot('Sat')}
-                    className="rounded-md border border-[#E7E5E0] bg-[#FBFBF9] px-2 py-1 text-[11.5px] font-semibold text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B] cursor-pointer"
+                    className="rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-2.5 py-1.5 text-[12px] font-semibold text-[#534F49] hover:border-[#171614] hover:text-[#171614] transition-colors cursor-pointer"
                   >
                     + Saturday Batch
                   </button>
                   <button
                     type="button"
                     onClick={() => addBatchSlot('Sun')}
-                    className="rounded-md border border-[#E7E5E0] bg-[#FBFBF9] px-2 py-1 text-[11.5px] font-semibold text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B] cursor-pointer"
+                    className="rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-2.5 py-1.5 text-[12px] font-semibold text-[#534F49] hover:border-[#171614] hover:text-[#171614] transition-colors cursor-pointer"
                   >
                     + Sunday Batch
                   </button>
@@ -784,17 +790,17 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
                 return (
                   <div
                     key={slot.id}
-                    className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] p-3.5 space-y-3"
+                    className="rounded-md border border-[#EDE8DE] bg-[#FAF8F4] p-4 space-y-3.5"
                   >
                     {!isEdit && batches.length > 1 && (
                       <div className="flex items-center justify-between">
-                        <span className="text-[12px] font-bold text-[#20232B]">
+                        <span className="text-[12.5px] font-bold text-[#171614]">
                           Batch {index + 1}
                         </span>
                         <button
                           type="button"
                           onClick={() => removeBatchSlot(slot.id)}
-                          className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#971923] hover:text-[#C9212B] cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#911E19] hover:text-[#B92922] cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           <span>Remove</span>
@@ -802,13 +808,13 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
                       </div>
                     )}
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-3.5">
                       <div>
                         <label
                           htmlFor={`sched-start-${slot.id}`}
                           className={LABEL_CLASS}
                         >
-                          Start Time <span className="text-[#C9212B]">*</span>
+                          Start Time <span className="text-[#B92922]">*</span>
                         </label>
                         <input
                           id={`sched-start-${slot.id}`}
@@ -820,7 +826,7 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
                           }
                           className={`${
                             invalidTiming ? INPUT_ERROR_CLASS : INPUT_CLASS
-                          } tabular-nums`}
+                          } font-mono-tabular`}
                         />
                       </div>
 
@@ -829,7 +835,7 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
                           htmlFor={`sched-end-${slot.id}`}
                           className={LABEL_CLASS}
                         >
-                          End Time <span className="text-[#C9212B]">*</span>
+                          End Time <span className="text-[#B92922]">*</span>
                         </label>
                         <input
                           id={`sched-end-${slot.id}`}
@@ -841,13 +847,13 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
                           }
                           className={`${
                             invalidTiming ? INPUT_ERROR_CLASS : INPUT_CLASS
-                          } tabular-nums`}
+                          } font-mono-tabular`}
                         />
                       </div>
                     </div>
 
                     {invalidTiming && (
-                      <p className="text-[11.5px] font-medium text-[#C9212B]">
+                      <p className="text-[12px] font-medium text-[#B92922]">
                         End time must be later than start time.
                       </p>
                     )}
@@ -879,7 +885,7 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
                     {showWeekendScopeControls && (
                       <div>
                         <span className={LABEL_CLASS}>Weekend Day:</span>
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                        <div className="mt-2 flex flex-wrap gap-1.5">
                           {WEEKEND_SCOPES.map((scope) => {
                             const selected = slot.dayScope === scope;
                             return (
@@ -889,10 +895,10 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
                                 onClick={() =>
                                   updateBatchSlot(slot.id, 'dayScope', scope)
                                 }
-                                className={`rounded-md border px-2.5 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer ${
+                                className={`rounded-md border px-3 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
                                   selected
-                                    ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
-                                    : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B]'
+                                    ? FORM_CHIP_ACTIVE_CLASS
+                                    : FORM_CHIP_IDLE_CLASS
                                 }`}
                               >
                                 {scope}
@@ -928,10 +934,10 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
           </div>
 
           {/* 6. Session Frequency */}
-          <div className="border-t border-[#EFECE6] pt-4">
+          <div className="border-t border-[#EDE8DE] pt-5">
             <span className={LABEL_CLASS}>Session Frequency:</span>
             <div
-              className="mt-1.5 flex flex-wrap gap-2"
+              className="mt-2 flex flex-wrap gap-2"
               role="radiogroup"
               aria-label="Session Frequency"
             >
@@ -944,10 +950,8 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
                     role="radio"
                     aria-checked={selected}
                     onClick={() => handleFrequencyChange(opt.value)}
-                    className={`rounded-lg border px-3 py-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer ${
-                      selected
-                        ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
-                        : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B]'
+                    className={`rounded-md border px-3.5 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+                      selected ? FORM_CHIP_ACTIVE_CLASS : FORM_CHIP_IDLE_CLASS
                     }`}
                   >
                     {opt.label}
@@ -961,9 +965,9 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
           {frequency !== 'One-time' && (
             <div>
               <span className={LABEL_CLASS}>
-                Weekday Selection <span className="text-[#C9212B]">*</span>
+                Weekday Selection <span className="text-[#B92922]">*</span>
               </span>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 {SCHEDULE_WEEKDAYS.map((day) => {
                   const selected = selectedDays.includes(day);
                   return (
@@ -972,10 +976,8 @@ export const ClassScheduleFormDrawer: React.FC<ClassScheduleFormDrawerProps> = (
                       type="button"
                       aria-pressed={selected}
                       onClick={() => toggleWeekday(day)}
-                      className={`rounded-lg border px-3 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
-                        selected
-                          ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
-                          : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B]'
+                      className={`rounded-md border px-3.5 py-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer ${
+                        selected ? FORM_CHIP_ACTIVE_CLASS : FORM_CHIP_IDLE_CLASS
                       }`}
                     >
                       {day}

@@ -190,7 +190,7 @@ export const AuthenticatedApiImage: React.FC<AuthenticatedApiImageProps> = ({
         src={objectUrl}
         alt={alt}
         data-media-status="loaded"
-        className={`${className} shrink-0 border border-[#E7E5E0] bg-[#F7F6F3] object-cover`}
+        className={`${className} shrink-0 border border-[#E6E0D5] bg-[#F4F1EA] object-cover`}
         onError={() => {
           const decodeErr: MediaLoadError = {
             code: 'MEDIA_DECODE_ERROR',
@@ -216,7 +216,7 @@ export const AuthenticatedApiImage: React.FC<AuthenticatedApiImageProps> = ({
           aria-label={`Retry loading ${alt} (${loadError.code})`}
           data-media-status="error"
           data-media-error-code={loadError.code}
-          className={`${className} flex shrink-0 items-center justify-center border border-[#F1C5C8] bg-[#FDF2F3] text-[#C9212B] hover:border-[#C9212B] transition-colors cursor-pointer`}
+          className={`${className} flex shrink-0 items-center justify-center border border-[#EBC4BF] bg-[#FBF1EF] text-[#B92922] hover:border-[#B92922] transition-colors cursor-pointer`}
         >
           <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
@@ -230,7 +230,7 @@ export const AuthenticatedApiImage: React.FC<AuthenticatedApiImageProps> = ({
         aria-label={`${alt} failed to load (${loadError.code})`}
         data-media-status="error"
         data-media-error-code={loadError.code}
-        className={`${className} flex shrink-0 items-center justify-center border border-[#F1C5C8] bg-[#FDF2F3] text-[#C9212B]`}
+        className={`${className} flex shrink-0 items-center justify-center border border-[#EBC4BF] bg-[#FBF1EF] text-[#B92922]`}
       >
         <AlertTriangle className="h-4 w-4" aria-hidden="true" />
       </div>
@@ -240,7 +240,7 @@ export const AuthenticatedApiImage: React.FC<AuthenticatedApiImageProps> = ({
   return (
     <div
       data-media-status={trimmedMediaUrl ? 'loading' : 'empty'}
-      className={`${className} flex shrink-0 items-center justify-center border border-[#E7E5E0] bg-[#F7F6F3] text-[11px] font-bold uppercase tracking-[0.03em] text-[#555B6A]`}
+      className={`${className} flex shrink-0 items-center justify-center border border-[#E6E0D5] bg-[#F4F1EA] text-[11px] font-bold uppercase tracking-[0.04em] text-[#534F49]`}
       aria-hidden="true"
     >
       {fallbackText.slice(0, 2)}

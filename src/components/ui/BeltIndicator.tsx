@@ -7,19 +7,25 @@ interface BeltIndicatorProps {
 }
 
 /**
- * Unboxed belt-rank display using a restrained horizontal obi bar and clean typography.
+ * Unboxed karate obi (belt) rank indicator using crisp woven proportions
+ * and refined typography without pill clutter.
  */
-export const BeltIndicator: React.FC<BeltIndicatorProps> = ({ beltColor, rankLabel }) => {
-  const palette = BELT_HEX_MAP[beltColor] ?? { bar: '#20232B' };
+export const BeltIndicator: React.FC<BeltIndicatorProps> = ({
+  beltColor,
+  rankLabel,
+}) => {
+  const palette = BELT_HEX_MAP[beltColor] ?? { bar: '#171614' };
 
   return (
-    <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[#20232B]">
+    <span className="inline-flex items-center gap-2.5 text-[13.5px] font-medium text-[#171614]">
       <span
         aria-hidden="true"
-        className="inline-block h-[4px] w-4 shrink-0 rounded-[1px]"
+        className="inline-block h-[5px] w-5 shrink-0 rounded-[1px]"
         style={{
           backgroundColor: palette.bar,
-          boxShadow: palette.border ? `inset 0 0 0 1px ${palette.border}` : undefined,
+          boxShadow: palette.border
+            ? `inset 0 0 0 1px ${palette.border}`
+            : undefined,
         }}
       />
       <span>{rankLabel}</span>

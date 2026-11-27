@@ -167,21 +167,21 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
   const activeMediaUrl = previewUrl ?? currentMediaUrl;
 
   return (
-    <div className="rounded-xl border border-[#E7E5E0] bg-[#FBFBF9] p-4">
+    <div className="rounded-md border border-[#E6E0D5] bg-[#FAF8F4] p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3.5 min-w-0">
+        <div className="flex min-w-0 items-center gap-3.5">
           <AuthenticatedApiImage
             service={service}
             mediaUrl={activeMediaUrl}
             alt={label}
             fallbackText={fallbackText}
-            className="h-12 w-12 rounded-xl"
+            className="h-12 w-12 rounded-md"
             refreshKey={refreshKey + localRefresh}
             onLoadError={setLoadError}
           />
           <div className="min-w-0">
-            <p className="text-[13px] font-semibold text-[#20232B]">{label}</p>
-            <p className="mt-0.5 text-[11.5px] text-[#7B8190]">{helperText}</p>
+            <p className="text-[13.5px] font-semibold text-[#171614]">{label}</p>
+            <p className="mt-0.5 text-[12px] text-[#787268]">{helperText}</p>
           </div>
         </div>
 
@@ -198,7 +198,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
             type="button"
             disabled={!canUpload || uploading}
             onClick={() => inputRef.current?.click()}
-            className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-3 text-[12px] font-semibold text-[#20232B] hover:border-[#20232B] disabled:cursor-not-allowed disabled:opacity-50 transition-colors cursor-pointer"
+            className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-3.5 text-[12.5px] font-semibold text-[#171614] hover:border-[#171614] disabled:cursor-not-allowed disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap"
           >
             <Upload className="h-3.5 w-3.5" />
             <span>
@@ -215,7 +215,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
       {successNote && (
         <div
           role="status"
-          className="mt-3 flex items-center gap-1.5 text-[12px] font-medium text-[#1F7A4D]"
+          className="mt-3 flex items-center gap-1.5 text-[12.5px] font-medium text-[#1F6B48]"
         >
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
           <span>{successNote}</span>
@@ -225,17 +225,17 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
       {loadError && !uploading && (
         <div
           role="alert"
-          className="mt-3 rounded-lg border border-[#E9D2A6] bg-[#FFFBF2] px-3 py-2 text-[12px] text-[#7A4B0B]"
+          className="mt-3 rounded-md border border-[#E8CFA4] bg-[#FDF6EB] px-3.5 py-2.5 text-[12.5px] text-[#7A4309]"
         >
           <div className="flex items-start justify-between gap-2">
-            <div className="flex items-start gap-2 min-w-0">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B46312]" />
+            <div className="flex min-w-0 items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A55A10]" />
               <div className="min-w-0">
                 <p className="font-semibold">
                   {loadError.code}: {loadError.message}
                 </p>
                 {loadError.requestId && (
-                  <p className="mt-0.5 text-[11px] text-[#7B8190] tabular-nums">
+                  <p className="mt-0.5 font-mono-tabular text-[11px] text-[#787268]">
                     Request ID: {loadError.requestId}
                   </p>
                 )}
@@ -245,7 +245,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
               <button
                 type="button"
                 onClick={() => setLocalRefresh((prev) => prev + 1)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#E9D2A6] bg-[#FFFFFF] px-2 py-1 text-[11px] font-semibold text-[#7A4B0B] hover:border-[#B46312] cursor-pointer"
+                className="inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-[#E8CFA4] bg-[#FFFFFF] px-2.5 py-1 text-[11.5px] font-semibold text-[#7A4309] hover:border-[#A55A10] cursor-pointer"
               >
                 <RotateCw className="h-3 w-3" />
                 <span>Retry</span>
@@ -258,17 +258,17 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
       {error && (
         <div
           role="alert"
-          className="mt-3 rounded-lg border border-[#F1C5C8] bg-[#FDF2F3] px-3 py-2 text-[12px] text-[#971923]"
+          className="mt-3 rounded-md border border-[#EBC4BF] bg-[#FBF1EF] px-3.5 py-2.5 text-[12.5px] text-[#911E19]"
         >
           <div className="flex items-start gap-2">
-            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#C9212B]" />
+            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#B92922]" />
             <div className="min-w-0">
               <p className="font-semibold">
                 {error.code ? `${error.code}: ` : ''}
                 {error.message}
               </p>
               {error.requestId && (
-                <p className="mt-0.5 text-[11px] text-[#7B8190] tabular-nums">
+                <p className="mt-0.5 font-mono-tabular text-[11px] text-[#787268]">
                   Request ID: {error.requestId}
                 </p>
               )}

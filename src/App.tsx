@@ -785,7 +785,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F6F3] text-[#20232B]">
+    <div className="washi-backdrop min-h-screen text-[#171614]">
       {/* Left Navigation Sidebar */}
       <Sidebar
         activeModule={activeModule}
@@ -795,7 +795,7 @@ export default function App() {
       />
 
       {/* Main Content Shell offset by fixed desktop sidebar */}
-      <div className="flex min-h-screen flex-col lg:pl-[252px]">
+      <div className="flex min-h-screen flex-col lg:pl-[264px]">
         <TopHeader
           organisation={organisation}
           activeModuleLabel={activeModuleMeta.label}
@@ -818,7 +818,7 @@ export default function App() {
           onOpenLiveSignIn={activeMode === 'demo' ? handleOpenLiveSignIn : undefined}
         />
 
-        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-7 lg:px-10 lg:py-9">
           {renderMainViewport()}
         </main>
       </div>

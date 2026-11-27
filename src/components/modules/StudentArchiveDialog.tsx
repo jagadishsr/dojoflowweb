@@ -9,6 +9,7 @@ import {
   inputIsoToAndroidDate,
 } from '../../utils/formatters';
 import { validateOptionalIsoDate } from '../../utils/validation';
+import { FORM_INPUT_CLASS, FORM_LABEL_CLASS } from '../../theme/tokens';
 
 interface StudentArchiveDialogProps {
   student: StudentRecord | null;
@@ -18,8 +19,7 @@ interface StudentArchiveDialogProps {
   onCancel: () => void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
+const INPUT_CLASS = FORM_INPUT_CLASS;
 
 /**
  * Accessible Archive / Reactivate modal for Students.
@@ -109,35 +109,35 @@ export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
       aria-labelledby="student-archive-dialog-title"
     >
       <div
-        className="fixed inset-0 bg-[#20232B]/45"
+        className="fixed inset-0 bg-[#171614]/50 backdrop-blur-[2px]"
         onClick={() => {
           if (!submitting) onCancel();
         }}
         aria-hidden="true"
       />
 
-      <div className="relative z-10 w-full max-w-[460px] rounded-xl border border-[#E7E5E0] bg-[#FFFFFF] shadow-xl">
-        <div className="flex items-start justify-between gap-3 border-b border-[#EFECE6] px-5 py-4">
-          <div className="flex items-center gap-2.5">
+      <div className="relative z-10 w-full max-w-[470px] rounded-lg border border-[#E6E0D5] bg-[#FFFFFF] shadow-[0_24px_56px_-12px_rgba(23,22,20,0.28)]">
+        <div className="flex items-start justify-between gap-3 border-b border-[#EDE8DE] bg-[#FAF8F4] px-6 py-4.5 rounded-t-lg">
+          <div className="flex items-center gap-3">
             <span
-              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${
                 isCurrentlyInactive
-                  ? 'bg-[#F7F6F3] text-[#20232B]'
-                  : 'bg-[#FDF2F3] text-[#C9212B]'
+                  ? 'bg-[#EDE8DE] text-[#171614]'
+                  : 'bg-[#FBF1EF] text-[#B92922]'
               }`}
             >
-              <AlertTriangle className="h-4 w-4" />
+              <AlertTriangle className="h-4.5 w-4.5" />
             </span>
             <div>
               <h2
                 id="student-archive-dialog-title"
-                className="text-[15.5px] font-bold tracking-[-0.015em] text-[#20232B]"
+                className="font-display text-[17px] font-bold tracking-[-0.015em] text-[#171614]"
               >
                 {isCurrentlyInactive
                   ? `Reactivate "${student.name}"?`
                   : `Archive "${student.name}"?`}
               </h2>
-              <p className="text-[11.5px] text-[#7B8190] tabular-nums">
+              <p className="mt-0.5 font-mono-tabular text-[12px] text-[#787268]">
                 {student.rollNumber || student.memberId} · {student.dojoName}
               </p>
             </div>
@@ -147,25 +147,25 @@ export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
             disabled={submitting}
             onClick={onCancel}
             aria-label="Close dialog"
-            className="flex h-7 w-7 items-center justify-center rounded-md text-[#7B8190] hover:bg-[#F7F6F3] hover:text-[#20232B] disabled:opacity-50 cursor-pointer"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-[#787268] hover:bg-[#EDE8DE] hover:text-[#171614] disabled:opacity-50 transition-colors cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="space-y-4 px-5 py-4">
-          <p className="text-[13.5px] leading-relaxed text-[#555B6A]">
+        <div className="space-y-4 px-6 py-5">
+          <p className="text-[14px] leading-relaxed text-[#534F49]">
             {isCurrentlyInactive
               ? 'This restores the karateka to Active status across DojoFLOW Web and Android.'
               : 'This marks the karateka as Inactive (Archived) without deleting any attendance sessions, payment receipts, or belt promotion records.'}
           </p>
 
           {!isCurrentlyInactive ? (
-            <div className="space-y-3 rounded-lg border border-[#EFECE6] bg-[#FBFBF9] p-3.5">
+            <div className="space-y-3.5 rounded-md border border-[#EDE8DE] bg-[#FAF8F4] p-4">
               <div>
                 <label
                   htmlFor="archive-student-leavingDate"
-                  className="block text-[12px] font-semibold text-[#555B6A]"
+                  className={FORM_LABEL_CLASS}
                 >
                   Leaving Date (Optional)
                 </label>
@@ -180,14 +180,14 @@ export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
                     );
                     if (localError) setLocalError(null);
                   }}
-                  className={`${INPUT_CLASS} tabular-nums`}
+                  className={`${INPUT_CLASS} font-mono-tabular`}
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="archive-student-leavingReason"
-                  className="block text-[12px] font-semibold text-[#555B6A]"
+                  className={FORM_LABEL_CLASS}
                 >
                   Leaving Reason (Optional)
                 </label>
@@ -204,14 +204,14 @@ export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
               </div>
             </div>
           ) : (
-            <p className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3 py-2 text-[12px] text-[#555B6A]">
+            <p className="rounded-md border border-[#EDE8DE] bg-[#FAF8F4] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#534F49]">
               Only status changes to Active. Any previously recorded leaving
               date or reason remains preserved on the student record.
             </p>
           )}
 
           {!isCurrentlyInactive && (
-            <p className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3 py-2 text-[12px] text-[#555B6A]">
+            <p className="rounded-md border border-[#EDE8DE] bg-[#FAF8F4] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#534F49]">
               Permanent student deletion is intentionally disabled until backend
               dependency checks are verified.
             </p>
@@ -220,10 +220,10 @@ export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
           {(localError || error) && (
             <div
               role="alert"
-              className="rounded-lg border border-[#F1C5C8] bg-[#FDF2F3] p-3 text-[12px] text-[#971923]"
+              className="rounded-md border border-[#EBC4BF] bg-[#FBF1EF] p-3.5 text-[12.5px] text-[#911E19]"
             >
-              <div className="flex items-start gap-2">
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#C9212B]" />
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#B92922]" />
                 <div className="min-w-0">
                   <p className="font-semibold">
                     {localError
@@ -231,7 +231,7 @@ export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
                       : `${error?.code ? `${error.code}: ` : ''}${error?.message}`}
                   </p>
                   {!localError && error?.requestId && (
-                    <p className="mt-0.5 text-[11px] text-[#7B8190] tabular-nums">
+                    <p className="mt-0.5 font-mono-tabular text-[11.5px] text-[#787268]">
                       Request ID: {error.requestId}
                     </p>
                   )}
@@ -241,12 +241,12 @@ export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2.5 rounded-b-xl border-t border-[#EFECE6] bg-[#FBFBF9] px-5 py-3">
+        <div className="flex items-center justify-end gap-2.5 rounded-b-lg border-t border-[#EDE8DE] bg-[#FAF8F4] px-6 py-3.5">
           <button
             type="button"
             disabled={submitting}
             onClick={onCancel}
-            className="inline-flex h-9 items-center rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-3.5 text-[13px] font-semibold text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B] disabled:opacity-50 transition-colors cursor-pointer"
+            className="inline-flex h-9 items-center rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-4 text-[13px] font-semibold text-[#534F49] hover:border-[#171614] hover:text-[#171614] disabled:opacity-50 transition-colors cursor-pointer"
           >
             Cancel
           </button>
@@ -254,10 +254,10 @@ export const StudentArchiveDialog: React.FC<StudentArchiveDialogProps> = ({
             type="button"
             disabled={submitting}
             onClick={handleConfirmClick}
-            className={`inline-flex h-9 items-center rounded-lg px-4 text-[13px] font-semibold text-white disabled:opacity-50 transition-colors cursor-pointer ${
+            className={`inline-flex h-9 items-center rounded-md px-4 text-[13px] font-semibold text-white disabled:opacity-50 transition-colors cursor-pointer ${
               isCurrentlyInactive
-                ? 'bg-[#20232B] hover:bg-[#323642]'
-                : 'bg-[#C9212B] hover:bg-[#971923]'
+                ? 'bg-[#171614] hover:bg-[#2E2B27]'
+                : 'bg-[#B92922] hover:bg-[#911E19]'
             }`}
           >
             {submitting

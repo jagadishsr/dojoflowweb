@@ -10,6 +10,13 @@ import {
   BACKEND_MAX_LENGTHS,
   validateMaxLength,
 } from '../../utils/validation';
+import {
+  FORM_INPUT_CLASS,
+  FORM_INPUT_ERROR_CLASS,
+  FORM_LABEL_CLASS,
+  FORM_TEXTAREA_CLASS,
+  FORM_TEXTAREA_ERROR_CLASS,
+} from '../../theme/tokens';
 import { FormDrawer } from '../ui/FormDrawer';
 
 /**
@@ -32,15 +39,11 @@ interface PublishNoticeDrawerProps {
   onSaved: (message: string) => void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const INPUT_ERROR_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#C9212B] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#971923] focus:outline-none disabled:bg-[#F7F6F3]';
-const TEXTAREA_CLASS =
-  'mt-1 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 py-2 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const TEXTAREA_ERROR_CLASS =
-  'mt-1 w-full rounded-lg border border-[#C9212B] bg-[#FFFFFF] px-3 py-2 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#971923] focus:outline-none disabled:bg-[#F7F6F3]';
-const LABEL_CLASS = 'block text-[12px] font-semibold text-[#555B6A]';
+const INPUT_CLASS = FORM_INPUT_CLASS;
+const INPUT_ERROR_CLASS = FORM_INPUT_ERROR_CLASS;
+const TEXTAREA_CLASS = FORM_TEXTAREA_CLASS;
+const TEXTAREA_ERROR_CLASS = FORM_TEXTAREA_ERROR_CLASS;
+const LABEL_CLASS = FORM_LABEL_CLASS;
 
 export const PublishNoticeDrawer: React.FC<PublishNoticeDrawerProps> = ({
   open,
@@ -189,7 +192,7 @@ export const PublishNoticeDrawer: React.FC<PublishNoticeDrawerProps> = ({
         noValidate
       >
         {!resolvedDojo && (
-          <div className="rounded-lg border border-[#E9D2A6] bg-[#FFFBF2] px-3.5 py-2.5 text-[12px] text-[#7A4B0B]">
+          <div className="rounded-md border border-[#E8CFA4] bg-[#FDF6EB] px-4 py-3 text-[12.5px] leading-relaxed text-[#7A4309]">
             Multiple active dojo branches exist. Switch the top dojo selector from{' '}
             <span className="font-semibold">All Dojos</span> to a specific branch
             before publishing a class notice.
@@ -204,13 +207,13 @@ export const PublishNoticeDrawer: React.FC<PublishNoticeDrawerProps> = ({
           <div>
             <div className="flex items-center justify-between gap-2">
               <label htmlFor="notice-title" className={LABEL_CLASS}>
-                Notice Subject <span className="text-[#C9212B]">*</span>
+                Notice Subject <span className="text-[#B92922]">*</span>
               </label>
               <span
-                className={`text-[11px] tabular-nums ${
+                className={`font-mono-tabular text-[11.5px] ${
                   title.trim().length > BACKEND_MAX_LENGTHS.noticeTitle
-                    ? 'font-semibold text-[#C9212B]'
-                    : 'text-[#7B8190]'
+                    ? 'font-semibold text-[#B92922]'
+                    : 'text-[#787268]'
                 }`}
               >
                 {title.trim().length}/{BACKEND_MAX_LENGTHS.noticeTitle}
@@ -233,7 +236,7 @@ export const PublishNoticeDrawer: React.FC<PublishNoticeDrawerProps> = ({
               className={fieldErrors.title ? INPUT_ERROR_CLASS : INPUT_CLASS}
             />
             {fieldErrors.title && (
-              <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+              <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                 {fieldErrors.title}
               </p>
             )}
@@ -242,7 +245,7 @@ export const PublishNoticeDrawer: React.FC<PublishNoticeDrawerProps> = ({
           {/* 2. Announcement Message * */}
           <div>
             <label htmlFor="notice-message" className={LABEL_CLASS}>
-              Announcement Message <span className="text-[#C9212B]">*</span>
+              Announcement Message <span className="text-[#B92922]">*</span>
             </label>
             <textarea
               id="notice-message"
@@ -264,7 +267,7 @@ export const PublishNoticeDrawer: React.FC<PublishNoticeDrawerProps> = ({
               }
             />
             {fieldErrors.message && (
-              <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+              <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                 {fieldErrors.message}
               </p>
             )}

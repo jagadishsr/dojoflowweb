@@ -2,6 +2,7 @@ import React from 'react';
 import { LogOut, RefreshCw } from 'lucide-react';
 import { isDojoFlowApiError } from '../../services/httpClient';
 import { DojoFlowLogo } from './DojoFlowLogo';
+import { EnsoMark } from './EnsoMark';
 
 interface ErrorStateProps {
   error: Error;
@@ -158,30 +159,30 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
   return (
     <div
       role="alert"
-      className="rounded-xl border border-[#E7E5E0] bg-[#FFFFFF] px-6 py-8"
+      className="rounded-lg border border-[#E6E0D5] bg-[#FFFFFF] px-7 py-9"
     >
       <div className="max-w-xl">
-        <p className="text-[12px] font-semibold text-[#971923]">
+        <p className="font-mono-tabular text-[12px] font-medium text-[#911E19]">
           {info.codeLabel ?? 'Data request error'}
         </p>
-        <h2 className="mt-1 text-[16px] font-bold tracking-[-0.015em] text-[#20232B]">
+        <h2 className="mt-1.5 font-display text-[20px] font-bold tracking-[-0.015em] text-[#171614]">
           {title ?? info.heading}
         </h2>
-        <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#555B6A]">
+        <p className="mt-2 text-[14px] leading-relaxed text-[#534F49]">
           {info.detail}
         </p>
         {info.requestId && (
-          <p className="mt-2 text-[12px] text-[#7B8190] tabular-nums">
+          <p className="mt-2.5 font-mono-tabular text-[12px] text-[#787268]">
             Request ID: {info.requestId}
           </p>
         )}
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="mt-5 flex flex-wrap items-center gap-3">
           {info.needsReauth && onReauthenticate && (
             <button
               type="button"
               onClick={onReauthenticate}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#C9212B] px-4 text-[12.5px] font-semibold text-white hover:bg-[#971923] transition-colors cursor-pointer"
+              className="inline-flex h-10 items-center gap-2 rounded-md bg-[#B92922] px-4 text-[13.5px] font-semibold text-white hover:bg-[#911E19] transition-colors cursor-pointer"
             >
               <span>Sign in again</span>
             </button>
@@ -191,9 +192,9 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
             <button
               type="button"
               onClick={onSignOut}
-              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#20232B] px-4 text-[12.5px] font-semibold text-white hover:bg-[#2F3340] transition-colors cursor-pointer"
+              className="inline-flex h-10 items-center gap-2 rounded-md bg-[#171614] px-4 text-[13.5px] font-semibold text-white hover:bg-[#2E2B27] transition-colors cursor-pointer"
             >
-              <LogOut className="h-3.5 w-3.5" />
+              <LogOut className="h-4 w-4" />
               <span>Sign out &amp; switch account</span>
             </button>
           )}
@@ -202,9 +203,9 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
             <button
               type="button"
               onClick={onRetry}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-4 text-[12.5px] font-semibold text-[#20232B] hover:border-[#20232B] transition-colors cursor-pointer"
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-4 text-[13.5px] font-semibold text-[#171614] hover:border-[#171614] hover:bg-[#FAF8F4] transition-colors cursor-pointer"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className="h-4 w-4" />
               <span>{info.showRetry ? 'Retry request' : 'Try again'}</span>
             </button>
           )}
@@ -219,51 +220,56 @@ export const AuthLoadingScreen: React.FC<{ message?: string }> = ({
 }) => {
   return (
     <div
-      className="flex min-h-screen flex-col items-center justify-center bg-[#F7F6F3] px-4 text-[#20232B]"
+      className="washi-backdrop flex min-h-screen flex-col items-center justify-center px-6 text-[#171614]"
       aria-busy="true"
       aria-label={message}
     >
-      <DojoFlowLogo />
-      <p className="mt-5 text-[13.5px] font-medium text-[#555B6A]">{message}</p>
+      <div className="animate-enso-calm mb-5">
+        <EnsoMark
+          className="h-14 w-14"
+          strokeColor="#171614"
+          accentColor="#B92922"
+          showAccentDot
+        />
+      </div>
+      <DojoFlowLogo variant="light" />
+      <p className="mt-4 text-[14px] font-medium text-[#534F49]">{message}</p>
     </div>
   );
 };
 
 export const DashboardLoadingSkeleton: React.FC = () => {
   return (
-    <div className="space-y-6" aria-busy="true" aria-label="Loading dashboard">
-      {/* Welcome header placeholder */}
-      <div className="space-y-2">
-        <div className="h-3.5 w-48 rounded bg-[#E7E5E0]/80" />
-        <div className="h-7 w-80 max-w-full rounded bg-[#E7E5E0]" />
-        <div className="h-4 w-96 max-w-full rounded bg-[#E7E5E0]/70" />
+    <div className="space-y-8" aria-busy="true" aria-label="Loading dashboard">
+      {/* Welcome banner placeholder */}
+      <div className="rounded-lg border border-[#E6E0D5] bg-[#FFFFFF] p-7">
+        <div className="h-3.5 w-52 rounded bg-[#EDE8DE]" />
+        <div className="mt-3 h-8 w-80 max-w-full rounded bg-[#E6E0D5]" />
+        <div className="mt-2.5 h-4 w-96 max-w-full rounded bg-[#F2ECE1]" />
       </div>
 
-      {/* 4-column metric strip placeholder */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* 4-column metric ledger placeholder */}
+      <div className="grid grid-cols-1 divide-y divide-[#E6E0D5] rounded-lg border border-[#E6E0D5] bg-[#FFFFFF] sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x">
         {[0, 1, 2, 3].map((idx) => (
-          <div
-            key={idx}
-            className="rounded-xl border border-[#E7E5E0] bg-[#FFFFFF] p-5"
-          >
-            <div className="h-3.5 w-28 rounded bg-[#EFECE6]" />
-            <div className="mt-4 h-7 w-24 rounded bg-[#E7E5E0]" />
-            <div className="mt-4 h-3 w-40 rounded bg-[#EFECE6]" />
+          <div key={idx} className="p-6">
+            <div className="h-3.5 w-28 rounded bg-[#EDE8DE]" />
+            <div className="mt-4 h-9 w-24 rounded bg-[#E6E0D5]" />
+            <div className="mt-4 h-3 w-40 rounded bg-[#F2ECE1]" />
           </div>
         ))}
       </div>
 
       {/* Asymmetric two-column row placeholder */}
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <div className="h-[340px] rounded-xl border border-[#E7E5E0] bg-[#FFFFFF] p-6 xl:col-span-7">
-          <div className="h-4 w-40 rounded bg-[#EFECE6]" />
-          <div className="mt-6 h-[220px] rounded-lg bg-[#F7F6F3]" />
+      <div className="grid grid-cols-1 gap-7 xl:grid-cols-12">
+        <div className="h-[360px] rounded-lg border border-[#E6E0D5] bg-[#FFFFFF] p-7 xl:col-span-7">
+          <div className="h-5 w-44 rounded bg-[#EDE8DE]" />
+          <div className="mt-6 h-[240px] rounded-md bg-[#F4F1EA]" />
         </div>
-        <div className="h-[340px] rounded-xl border border-[#E7E5E0] bg-[#FFFFFF] p-6 xl:col-span-5">
-          <div className="h-4 w-48 rounded bg-[#EFECE6]" />
+        <div className="h-[360px] rounded-lg border border-[#E6E0D5] bg-[#FFFFFF] p-7 xl:col-span-5">
+          <div className="h-5 w-52 rounded bg-[#EDE8DE]" />
           <div className="mt-6 space-y-4">
             {[0, 1, 2].map((r) => (
-              <div key={r} className="h-14 rounded-lg bg-[#F7F6F3]" />
+              <div key={r} className="h-16 rounded-md bg-[#F4F1EA]" />
             ))}
           </div>
         </div>
@@ -275,27 +281,27 @@ export const DashboardLoadingSkeleton: React.FC = () => {
 export const TableLoadingSkeleton: React.FC<{ rows?: number }> = ({ rows = 5 }) => {
   return (
     <div
-      className="rounded-xl border border-[#E7E5E0] bg-[#FFFFFF]"
+      className="rounded-lg border border-[#E6E0D5] bg-[#FFFFFF]"
       aria-busy="true"
       aria-label="Loading records"
     >
-      <div className="border-b border-[#EFECE6] px-6 py-4">
-        <div className="h-4 w-44 rounded bg-[#E7E5E0]" />
-        <div className="mt-1.5 h-3 w-64 rounded bg-[#EFECE6]" />
+      <div className="border-b border-[#EDE8DE] px-7 py-5">
+        <div className="h-5 w-48 rounded bg-[#E6E0D5]" />
+        <div className="mt-2 h-3.5 w-72 rounded bg-[#F2ECE1]" />
       </div>
-      <div className="divide-y divide-[#EFECE6]">
+      <div className="divide-y divide-[#EDE8DE]">
         {Array.from({ length: rows }).map((_, idx) => (
           <div
             key={idx}
-            className="flex items-center justify-between gap-4 px-6 py-4"
+            className="flex items-center justify-between gap-4 px-7 py-4"
           >
-            <div className="space-y-1.5">
-              <div className="h-3.5 w-40 rounded bg-[#E7E5E0]" />
-              <div className="h-3 w-28 rounded bg-[#EFECE6]" />
+            <div className="space-y-2">
+              <div className="h-4 w-44 rounded bg-[#E6E0D5]" />
+              <div className="h-3 w-28 rounded bg-[#F2ECE1]" />
             </div>
-            <div className="h-3.5 w-24 rounded bg-[#EFECE6]" />
-            <div className="hidden h-3.5 w-24 rounded bg-[#EFECE6] sm:block" />
-            <div className="h-3.5 w-16 rounded bg-[#E7E5E0]" />
+            <div className="h-3.5 w-24 rounded bg-[#F2ECE1]" />
+            <div className="hidden h-3.5 w-24 rounded bg-[#F2ECE1] sm:block" />
+            <div className="h-3.5 w-16 rounded bg-[#E6E0D5]" />
           </div>
         ))}
       </div>

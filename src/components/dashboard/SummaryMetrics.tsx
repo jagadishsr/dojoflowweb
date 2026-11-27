@@ -16,6 +16,11 @@ interface SummaryMetricsProps {
   onNavigateModule: (moduleId: NavigationModuleId) => void;
 }
 
+/**
+ * Architectural 4-column executive metric ledger.
+ * Uses a single unified sheet with shoji hairline dividers rather than four
+ * disconnected floating SaaS cards, anchored by oversized Shippori Mincho numerals.
+ */
 export const SummaryMetrics: React.FC<SummaryMetricsProps> = ({
   metrics,
   organisation,
@@ -33,7 +38,7 @@ export const SummaryMetrics: React.FC<SummaryMetricsProps> = ({
     secondaryValue?: string;
     metaPrimary: string;
     metaSecondary: string;
-    tone: 'positive' | 'neutral' | 'crimson';
+    tone: 'positive' | 'indigo' | 'vermilion';
     targetModule: NavigationModuleId;
     progressPercent?: number;
   }> = [
@@ -57,7 +62,7 @@ export const SummaryMetrics: React.FC<SummaryMetricsProps> = ({
       metaSecondary: isLiveApi
         ? `${metrics.apiCounts?.tournaments ?? 0} tournaments`
         : `${metrics.totalMatAreas} training mats`,
-      tone: 'neutral',
+      tone: 'indigo',
       targetModule: 'dojos',
     },
     {
@@ -77,7 +82,7 @@ export const SummaryMetrics: React.FC<SummaryMetricsProps> = ({
       metaSecondary: isLiveApi
         ? `${metrics.classesToday} schedules loaded`
         : `${metrics.classesToday} classes today`,
-      tone: 'crimson',
+      tone: 'vermilion',
       targetModule: 'attendance',
       progressPercent:
         metrics.todayExpected > 0 ? metrics.todayAttendanceRate : undefined,
@@ -102,27 +107,33 @@ export const SummaryMetrics: React.FC<SummaryMetricsProps> = ({
 
   return (
     <section aria-label="Key dojo administration metrics">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map((card) => (
+      <div className="grid grid-cols-1 divide-y divide-[#E6E0D5] overflow-hidden rounded-lg border border-[#E6E0D5] bg-[#FFFFFF] sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x">
+        {cards.map((card, idx) => (
           <button
             key={card.id}
             type="button"
             onClick={() => onNavigateModule(card.targetModule)}
-            className="group flex flex-col justify-between rounded-xl border border-[#E7E5E0] bg-[#FFFFFF] p-5 text-left transition-colors hover:border-[#CFCBC2] cursor-pointer"
+            className={`group flex flex-col justify-between p-6 text-left transition-colors hover:bg-[#FAF8F4] cursor-pointer sm:p-7 ${
+              idx >= 2 ? 'sm:border-t sm:border-[#E6E0D5] xl:border-t-0' : ''
+            } ${
+              idx % 2 === 1
+                ? 'sm:border-l sm:border-[#E6E0D5] xl:border-l-0'
+                : ''
+            }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[13px] font-semibold text-[#555B6A]">
+              <span className="text-[13px] font-semibold text-[#534F49]">
                 {card.label}
               </span>
-              <ArrowUpRight className="h-4 w-4 text-[#A0A5B1] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#20232B]" />
+              <ArrowUpRight className="h-4 w-4 text-[#A49C90] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#B92922]" />
             </div>
 
-            <div className="mt-3.5 flex items-baseline gap-1.5 tabular-nums">
-              <span className="text-[28px] font-bold leading-none tracking-[-0.03em] text-[#20232B]">
+            <div className="mt-4 flex items-baseline gap-2 tabular-nums">
+              <span className="font-display text-[32px] font-bold leading-none tracking-[-0.025em] text-[#171614] sm:text-[34px]">
                 {card.value}
               </span>
               {card.secondaryValue && (
-                <span className="text-[15px] font-semibold text-[#7B8190]">
+                <span className="font-mono-tabular text-[15px] font-medium text-[#787268]">
                   {card.secondaryValue}
                 </span>
               )}
@@ -130,7 +141,7 @@ export const SummaryMetrics: React.FC<SummaryMetricsProps> = ({
 
             {typeof card.progressPercent === 'number' && (
               <div
-                className="mt-3.5 h-[3px] w-full overflow-hidden rounded-full bg-[#EFECE6]"
+                className="mt-4 h-[3px] w-full overflow-hidden rounded-full bg-[#EDE8DE]"
                 aria-hidden="true"
               >
                 <div
@@ -138,28 +149,28 @@ export const SummaryMetrics: React.FC<SummaryMetricsProps> = ({
                   style={{
                     width: `${Math.min(100, Math.max(0, card.progressPercent))}%`,
                     backgroundColor:
-                      card.tone === 'crimson' ? '#C9212B' : '#20232B',
+                      card.tone === 'vermilion' ? '#B92922' : '#1E3251',
                   }}
                 />
               </div>
             )}
 
-            <div className="mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] tabular-nums">
+            <div className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] tabular-nums">
               <span
                 className={
                   card.tone === 'positive'
-                    ? 'font-semibold text-[#1F7A4D]'
-                    : card.tone === 'crimson'
-                      ? 'font-semibold text-[#971923]'
-                      : 'font-semibold text-[#20232B]'
+                    ? 'font-semibold text-[#1F6B48]'
+                    : card.tone === 'vermilion'
+                      ? 'font-semibold text-[#911E19]'
+                      : 'font-semibold text-[#1E3251]'
                 }
               >
                 {card.metaPrimary}
               </span>
-              <span className="text-[#CFCBC2]" aria-hidden="true">
+              <span className="text-[#C8B598]" aria-hidden="true">
                 ·
               </span>
-              <span className="text-[#7B8190]">{card.metaSecondary}</span>
+              <span className="text-[#787268]">{card.metaSecondary}</span>
             </div>
           </button>
         ))}

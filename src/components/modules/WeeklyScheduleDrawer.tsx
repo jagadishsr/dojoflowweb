@@ -40,6 +40,14 @@ import {
   executeSequentialBatchCreate,
   SequentialBatchOutcome,
 } from '../../utils/batchSubmit';
+import {
+  FORM_CHIP_ACTIVE_CLASS,
+  FORM_CHIP_IDLE_CLASS,
+  FORM_INPUT_CLASS,
+  FORM_LABEL_CLASS,
+  FORM_SECTION_HEADING_CLASS,
+  FORM_TEXTAREA_CLASS,
+} from '../../theme/tokens';
 import { FormDrawer } from '../ui/FormDrawer';
 
 /**
@@ -76,11 +84,9 @@ interface WeeklyScheduleDrawerProps {
   onPartialRefresh?: () => Promise<void> | void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const TEXTAREA_CLASS =
-  'mt-1 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 py-2 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const LABEL_CLASS = 'block text-[12px] font-semibold text-[#555B6A]';
+const INPUT_CLASS = FORM_INPUT_CLASS;
+const TEXTAREA_CLASS = FORM_TEXTAREA_CLASS;
+const LABEL_CLASS = FORM_LABEL_CLASS;
 
 function getWeekPresetRange(preset: 'fri-sun' | 'this-week' | 'next-week'): {
   from: string;
@@ -573,7 +579,7 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
           noValidate
         >
           {!resolvedDojo && (
-            <div className="rounded-lg border border-[#E9D2A6] bg-[#FFFBF2] px-3.5 py-2.5 text-[12px] text-[#7A4B0B]">
+            <div className="rounded-md border border-[#E8CFA4] bg-[#FDF6EB] px-4 py-3 text-[12.5px] leading-relaxed text-[#7A4309]">
               Switch the top dojo selector from{' '}
               <span className="font-semibold">All Dojos</span> to a specific
               dojo branch before building a weekly schedule.
@@ -582,12 +588,12 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
 
           {/* Header Controls (5.2 — 3 fields + date presets) */}
           <fieldset
-            className="space-y-3.5"
+            className="space-y-4"
             disabled={builderSubmit.submitting || !canWrite}
           >
             <div>
               <label htmlFor="weekly-title" className={LABEL_CLASS}>
-                Weekly Schedule Title <span className="text-[#C9212B]">*</span>
+                Weekly Schedule Title <span className="text-[#B92922]">*</span>
               </label>
               <input
                 id="weekly-title"
@@ -616,17 +622,17 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                     setPeriodStart(range.from);
                     setPeriodEnd(range.to);
                   }}
-                  className="rounded-md border border-[#E7E5E0] bg-[#FBFBF9] px-2.5 py-1 text-[11.5px] font-semibold text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B] cursor-pointer"
+                  className="rounded-md border border-[#E6E0D5] bg-[#FAF8F4] px-3 py-1.5 text-[12px] font-semibold text-[#534F49] hover:border-[#171614] hover:text-[#171614] transition-colors cursor-pointer"
                 >
                   {preset.label}
                 </button>
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3.5">
               <div>
                 <label htmlFor="weekly-from" className={LABEL_CLASS}>
-                  From Date <span className="text-[#C9212B]">*</span>
+                  From Date <span className="text-[#B92922]">*</span>
                 </label>
                 <input
                   id="weekly-from"
@@ -638,13 +644,13 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                       e.target.value ? inputIsoToAndroidDate(e.target.value) : '',
                     )
                   }
-                  className={`${INPUT_CLASS} tabular-nums`}
+                  className={`${INPUT_CLASS} font-mono-tabular`}
                 />
               </div>
 
               <div>
                 <label htmlFor="weekly-to" className={LABEL_CLASS}>
-                  To Date <span className="text-[#C9212B]">*</span>
+                  To Date <span className="text-[#B92922]">*</span>
                 </label>
                 <input
                   id="weekly-to"
@@ -656,7 +662,7 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                       e.target.value ? inputIsoToAndroidDate(e.target.value) : '',
                     )
                   }
-                  className={`${INPUT_CLASS} tabular-nums`}
+                  className={`${INPUT_CLASS} font-mono-tabular`}
                 />
               </div>
             </div>
@@ -665,14 +671,14 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
           {partialOutcome && partialOutcome.succeeded.length > 0 && (
             <div
               role="status"
-              className="rounded-lg border border-[#D8ECE1] bg-[#F4FBF7] px-3.5 py-2.5 text-[12px] text-[#1F5A3B] space-y-1"
+              className="rounded-md border border-[#C1DFCE] bg-[#EDF6F1] px-4 py-3 text-[12.5px] text-[#175237] space-y-1"
             >
               <p className="font-semibold">
                 Already saved ({partialOutcome.succeeded.length}) — list refreshed:
               </p>
               <p>{partialOutcome.succeeded.map((s) => s.label).join(', ')}</p>
               {partialOutcome.failed && (
-                <p className="text-[#971923]">
+                <p className="text-[#911E19]">
                   Failed: <span className="font-semibold">{partialOutcome.failed.label}</span>
                   {partialOutcome.remainingLabels.length > 0
                     ? ` · Not attempted: ${partialOutcome.remainingLabels.join(', ')}`
@@ -683,19 +689,19 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
           )}
 
           {/* Weekly Sessions Repeater */}
-          <div className="space-y-3 border-t border-[#EFECE6] pt-4">
+          <div className="space-y-3.5 border-t border-[#EDE8DE] pt-5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+              <div className="flex items-center gap-2.5">
+                <span className={FORM_SECTION_HEADING_CLASS}>
                   Training Sessions ({sessions.length})
                 </span>
                 {sessions.length > 0 && (
                   <span
-                    className={`text-[11px] tabular-nums ${
+                    className={`font-mono-tabular text-[11.5px] ${
                       serializedEntriesJson.length >
                       BACKEND_MAX_LENGTHS.entriesJson
-                        ? 'font-semibold text-[#C9212B]'
-                        : 'text-[#7B8190]'
+                        ? 'font-semibold text-[#B92922]'
+                        : 'text-[#787268]'
                     }`}
                   >
                     {serializedEntriesJson.length}/
@@ -708,7 +714,7 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                   type="button"
                   onClick={openAddSessionEditor}
                   disabled={builderSubmit.submitting || !canWrite}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-2.5 py-1.5 text-[12px] font-semibold text-[#20232B] hover:border-[#20232B] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-3 py-1.5 text-[12.5px] font-semibold text-[#171614] hover:border-[#171614] transition-colors cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add Training Session</span>
@@ -717,27 +723,27 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
             </div>
 
             {serializedEntriesJson.length > BACKEND_MAX_LENGTHS.entriesJson && (
-              <p className="rounded-lg border border-[#F1C5C8] bg-[#FDF2F3] px-3 py-2 text-[12px] font-medium text-[#971923]">
+              <p className="rounded-md border border-[#EBC4BF] bg-[#FBF1EF] px-3.5 py-2.5 text-[12.5px] font-medium text-[#911E19]">
                 {validateEntriesJsonMaxLength(serializedEntriesJson)}
               </p>
             )}
 
             {/* Inline Weekly Session Editor (Section 5.3 — Exact 6 visible fields) */}
             {editorOpen && (
-              <div className="rounded-xl border border-[#20232B] bg-[#FBFBF9] p-4 space-y-3.5">
-                <p className="text-[13px] font-bold text-[#20232B]">
+              <div className="rounded-md border border-[#171614] bg-[#FAF8F4] p-4.5 space-y-4">
+                <p className="font-display text-[15px] font-bold text-[#171614]">
                   {editingSessionId ? 'Edit Session' : 'Add Training Session'}
                 </p>
 
                 {editorError && (
-                  <p className="rounded-lg border border-[#F1C5C8] bg-[#FDF2F3] px-3 py-2 text-[12px] font-medium text-[#971923]">
+                  <p className="rounded-md border border-[#EBC4BF] bg-[#FBF1EF] px-3.5 py-2.5 text-[12.5px] font-medium text-[#911E19]">
                     {editorError}
                   </p>
                 )}
 
                 <div>
                   <label htmlFor="ws-date" className={LABEL_CLASS}>
-                    Session Day / Date <span className="text-[#C9212B]">*</span>
+                    Session Day / Date <span className="text-[#B92922]">*</span>
                   </label>
                   <input
                     id="ws-date"
@@ -749,14 +755,14 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                       );
                       setEditorError(null);
                     }}
-                    className={`${INPUT_CLASS} tabular-nums`}
+                    className={`${INPUT_CLASS} font-mono-tabular`}
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3.5">
                   <div>
                     <label htmlFor="ws-start" className={LABEL_CLASS}>
-                      Start Time <span className="text-[#C9212B]">*</span>
+                      Start Time <span className="text-[#B92922]">*</span>
                     </label>
                     <input
                       id="ws-start"
@@ -766,12 +772,12 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                         setDraftStartTime(e.target.value);
                         setEditorError(null);
                       }}
-                      className={`${INPUT_CLASS} tabular-nums`}
+                      className={`${INPUT_CLASS} font-mono-tabular`}
                     />
                   </div>
                   <div>
                     <label htmlFor="ws-end" className={LABEL_CLASS}>
-                      End Time <span className="text-[#C9212B]">*</span>
+                      End Time <span className="text-[#B92922]">*</span>
                     </label>
                     <input
                       id="ws-end"
@@ -781,14 +787,14 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                         setDraftEndTime(e.target.value);
                         setEditorError(null);
                       }}
-                      className={`${INPUT_CLASS} tabular-nums`}
+                      className={`${INPUT_CLASS} font-mono-tabular`}
                     />
                   </div>
                 </div>
 
                 <div>
                   <label htmlFor="ws-activity" className={LABEL_CLASS}>
-                    Class Type / Activity <span className="text-[#C9212B]">*</span>
+                    Class Type / Activity <span className="text-[#B92922]">*</span>
                   </label>
                   <input
                     id="ws-activity"
@@ -811,10 +817,10 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                           setDraftActivity(suggestion);
                           setEditorError(null);
                         }}
-                        className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                        className={`rounded-md border px-2.5 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer ${
                           draftActivity.trim() === suggestion
-                            ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
-                            : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B]'
+                            ? FORM_CHIP_ACTIVE_CLASS
+                            : FORM_CHIP_IDLE_CLASS
                         }`}
                       >
                         {suggestion}
@@ -823,7 +829,7 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                   <div>
                     <label htmlFor="ws-instructor" className={LABEL_CLASS}>
                       Sensei / Instructor
@@ -860,14 +866,14 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                       setEditingSessionId(null);
                       setEditorError(null);
                     }}
-                    className="h-8 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-3 text-[12px] font-semibold text-[#555B6A] hover:text-[#20232B] cursor-pointer"
+                    className="h-9 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-3.5 text-[12.5px] font-semibold text-[#534F49] hover:border-[#171614] hover:text-[#171614] transition-colors cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleSaveSessionDraft}
-                    className="h-8 rounded-lg bg-[#20232B] px-3.5 text-[12px] font-semibold text-white hover:bg-[#323642] cursor-pointer"
+                    className="h-9 rounded-md bg-[#171614] px-4 text-[12.5px] font-semibold text-white hover:bg-[#2E2B27] transition-colors cursor-pointer"
                   >
                     {editingSessionId ? 'Update Session' : 'Add Session'}
                   </button>
@@ -876,25 +882,25 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
             )}
 
             {sessions.length === 0 && !editorOpen ? (
-              <div className="rounded-lg border border-dashed border-[#D6D3CC] px-4 py-5 text-center text-[12.5px] text-[#7B8190]">
+              <div className="rounded-md border border-dashed border-[#CFC7B8] px-4 py-6 text-center text-[13px] text-[#787268]">
                 No sessions added yet. Click{' '}
-                <span className="font-semibold text-[#20232B]">
+                <span className="font-semibold text-[#171614]">
                   Add Training Session
                 </span>{' '}
                 to build your weekly timetable.
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {sessions.map((s) => (
                   <div
                     key={s.id}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-[#EFECE6] bg-[#FFFFFF] px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-md border border-[#EDE8DE] bg-[#FFFFFF] px-4 py-3"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-[13px] font-semibold text-[#20232B]">
+                      <p className="truncate text-[13.5px] font-semibold text-[#171614]">
                         {s.activityTitle}
                       </p>
-                      <p className="text-[11.5px] text-[#7B8190] tabular-nums">
+                      <p className="mt-0.5 font-mono-tabular text-[12px] text-[#787268]">
                         {getWeekdayShortFromDateString(s.date) ?? ''}{' '}
                         {formatDateStringDDMMMYYYY(s.date)} · {s.startTime} –{' '}
                         {s.endTime}
@@ -906,7 +912,7 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                         type="button"
                         onClick={() => openEditSessionEditor(s)}
                         aria-label="Edit session"
-                        className="rounded p-1 text-[#555B6A] hover:bg-[#F7F6F3] hover:text-[#20232B] cursor-pointer"
+                        className="rounded-md p-1.5 text-[#534F49] hover:bg-[#FAF8F4] hover:text-[#171614] transition-colors cursor-pointer"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
@@ -918,7 +924,7 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                           )
                         }
                         aria-label="Remove draft session"
-                        className="rounded p-1 text-[#971923] hover:bg-[#FDF2F3] cursor-pointer"
+                        className="rounded-md p-1.5 text-[#911E19] hover:bg-[#FBF1EF] transition-colors cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -930,7 +936,7 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
           </div>
 
           {/* Save & Share trigger per Android 5.2 */}
-          <div className="flex justify-end border-t border-[#EFECE6] pt-3">
+          <div className="flex justify-end border-t border-[#EDE8DE] pt-4">
             <button
               type="button"
               disabled={
@@ -943,7 +949,7 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                 setOpenShareAfterSave(true);
                 void handleBuilderSubmit(e, true);
               }}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#20232B] bg-[#FFFFFF] px-3.5 text-[12.5px] font-semibold text-[#20232B] hover:bg-[#F7F6F3] disabled:opacity-45 cursor-pointer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-[#171614] bg-[#FFFFFF] px-4 text-[13px] font-semibold text-[#171614] hover:bg-[#FAF8F4] disabled:opacity-45 transition-colors cursor-pointer"
             >
               <Share2 className="h-3.5 w-3.5" />
               <span>Save &amp; Share</span>
@@ -1010,21 +1016,21 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
             />
           </div>
 
-          <label className="flex items-center gap-2 text-[12.5px] font-medium text-[#20232B] cursor-pointer">
+          <label className="flex items-center gap-2.5 text-[13px] font-medium text-[#171614] cursor-pointer">
             <input
               type="checkbox"
               checked={saveCopyToAnnouncements}
               onChange={(e) => setSaveCopyToAnnouncements(e.target.checked)}
               disabled={!service.createAnnouncement}
-              className="h-4 w-4 rounded border-[#D6D3CC] accent-[#C9212B]"
+              className="h-4 w-4 rounded border-[#CFC7B8] accent-[#B92922]"
             />
             <span>Save a copy to Announcements</span>
           </label>
 
           {/* Live WhatsApp Preview */}
-          <div className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] p-3.5 space-y-2">
+          <div className="rounded-md border border-[#EDE8DE] bg-[#FAF8F4] p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11.5px] font-bold uppercase tracking-[0.04em] text-[#555B6A]">
+              <span className="text-[12.5px] font-semibold text-[#534F49]">
                 WhatsApp Text Preview
               </span>
               <button
@@ -1037,7 +1043,7 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                     // ignore clipboard error
                   }
                 }}
-                className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#C9212B] hover:text-[#971923] cursor-pointer"
+                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#B92922] hover:text-[#911E19] transition-colors cursor-pointer"
               >
                 {copied ? (
                   <>
@@ -1052,7 +1058,7 @@ export const WeeklyScheduleDrawer: React.FC<WeeklyScheduleDrawerProps> = ({
                 )}
               </button>
             </div>
-            <pre className="whitespace-pre-wrap break-words font-sans text-[12px] leading-relaxed text-[#20232B]">
+            <pre className="whitespace-pre-wrap break-words font-sans text-[12.5px] leading-relaxed text-[#171614]">
               {whatsappPreview}
             </pre>
           </div>

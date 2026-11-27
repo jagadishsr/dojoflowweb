@@ -20,6 +20,13 @@ import {
   BACKEND_MAX_LENGTHS,
   validateMaxLength,
 } from '../../utils/validation';
+import {
+  FORM_INPUT_CLASS,
+  FORM_INPUT_ERROR_CLASS,
+  FORM_LABEL_CLASS,
+  FORM_TEXTAREA_CLASS,
+  FORM_TEXTAREA_ERROR_CLASS,
+} from '../../theme/tokens';
 import { FormDrawer } from '../ui/FormDrawer';
 import { MediaUploader } from '../ui/MediaUploader';
 
@@ -103,15 +110,11 @@ interface TournamentFormDrawerProps {
   onPosterUploaded: (item?: MediaUploadItem) => void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const INPUT_ERROR_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#C9212B] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#971923] focus:outline-none disabled:bg-[#F7F6F3]';
-const TEXTAREA_CLASS =
-  'mt-1 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 py-2 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const TEXTAREA_ERROR_CLASS =
-  'mt-1 w-full rounded-lg border border-[#C9212B] bg-[#FFFFFF] px-3 py-2 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#971923] focus:outline-none disabled:bg-[#F7F6F3]';
-const LABEL_CLASS = 'block text-[12px] font-semibold text-[#555B6A]';
+const INPUT_CLASS = FORM_INPUT_CLASS;
+const INPUT_ERROR_CLASS = FORM_INPUT_ERROR_CLASS;
+const TEXTAREA_CLASS = FORM_TEXTAREA_CLASS;
+const TEXTAREA_ERROR_CLASS = FORM_TEXTAREA_ERROR_CLASS;
+const LABEL_CLASS = FORM_LABEL_CLASS;
 
 export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
   open,
@@ -392,24 +395,24 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
             }}
           />
         ) : (
-          <div className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3.5 py-3 text-[12px] text-[#555B6A] space-y-2">
-            <div className="flex items-start gap-2">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#555B6A]" />
+          <div className="rounded-md border border-[#EDE8DE] bg-[#FAF8F4] px-4 py-3.5 text-[12.5px] leading-relaxed text-[#534F49] space-y-2.5">
+            <div className="flex items-start gap-2.5">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#534F49]" />
               <p>
-                <span className="font-semibold text-[#20232B]">
+                <span className="font-semibold text-[#171614]">
                   Poster Image:
                 </span>{' '}
                 Poster upload unlocks immediately after announcing the event to
                 preserve idempotent retry safety.
               </p>
             </div>
-            <label className="inline-flex items-center gap-2 pl-6 text-[12px] font-medium text-[#20232B] cursor-pointer">
+            <label className="inline-flex items-center gap-2 pl-6.5 text-[12.5px] font-medium text-[#171614] cursor-pointer">
               <input
                 type="checkbox"
                 checked={continueToPoster}
                 onChange={(e) => setContinueToPoster(e.target.checked)}
                 disabled={submitting || !canWrite}
-                className="h-3.5 w-3.5 rounded border-[#D6D3CC] accent-[#C9212B]"
+                className="h-4 w-4 rounded border-[#CFC7B8] accent-[#B92922]"
               />
               <span>Open event immediately after announcing to upload poster</span>
             </label>
@@ -428,14 +431,14 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="event-name" className={LABEL_CLASS}>
                   Championship / Tournament Title{' '}
-                  <span className="text-[#C9212B]">*</span>
+                  <span className="text-[#B92922]">*</span>
                 </label>
                 <span
-                  className={`text-[11px] tabular-nums ${
+                  className={`font-mono-tabular text-[11.5px] ${
                     values.name.trim().length >
                     BACKEND_MAX_LENGTHS.tournamentTitle
-                      ? 'font-semibold text-[#C9212B]'
-                      : 'text-[#7B8190]'
+                      ? 'font-semibold text-[#B92922]'
+                      : 'text-[#787268]'
                   }`}
                 >
                   {values.name.trim().length}/
@@ -454,17 +457,17 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
                 className={fieldErrors.name ? INPUT_ERROR_CLASS : INPUT_CLASS}
               />
               {fieldErrors.name && (
-                <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                   {fieldErrors.name}
                 </p>
               )}
             </div>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Control 3: Event Date * */}
               <div>
                 <label htmlFor="event-date" className={LABEL_CLASS}>
-                  Event Date <span className="text-[#C9212B]">*</span>
+                  Event Date <span className="text-[#B92922]">*</span>
                 </label>
                 <input
                   id="event-date"
@@ -480,15 +483,15 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
                   }
                   className={`${
                     fieldErrors.date ? INPUT_ERROR_CLASS : INPUT_CLASS
-                  } tabular-nums`}
+                  } font-mono-tabular`}
                 />
                 {values.date.trim() && !dateInputIso && (
-                  <p className="mt-1 text-[11.5px] text-[#7B8190]">
+                  <p className="mt-1 text-[12px] text-[#787268]">
                     Existing date preserved: {values.date}
                   </p>
                 )}
                 {fieldErrors.date && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.date}
                   </p>
                 )}
@@ -504,7 +507,7 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
                     <button
                       type="button"
                       onClick={() => updateField('registrationDeadline', '')}
-                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#7B8190] hover:text-[#20232B] cursor-pointer"
+                      className="inline-flex items-center gap-0.5 text-[11.5px] font-semibold text-[#787268] hover:text-[#171614] cursor-pointer"
                     >
                       <X className="h-3 w-3" />
                       <span>Clear</span>
@@ -521,10 +524,10 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
                       e.target.value ? inputIsoToAndroidDate(e.target.value) : '',
                     )
                   }
-                  className={`${INPUT_CLASS} tabular-nums`}
+                  className={`${INPUT_CLASS} font-mono-tabular`}
                 />
                 {values.registrationDeadline.trim() && !deadlineInputIso && (
-                  <p className="mt-1 text-[11.5px] text-[#7B8190]">
+                  <p className="mt-1 text-[12px] text-[#787268]">
                     Existing deadline preserved: {values.registrationDeadline}
                   </p>
                 )}
@@ -535,7 +538,7 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
             <div>
               <label htmlFor="event-venue" className={LABEL_CLASS}>
                 Venue / Stadium Address{' '}
-                <span className="text-[#C9212B]">*</span>
+                <span className="text-[#B92922]">*</span>
               </label>
               <input
                 id="event-venue"
@@ -549,7 +552,7 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
                 className={fieldErrors.venue ? INPUT_ERROR_CLASS : INPUT_CLASS}
               />
               {fieldErrors.venue && (
-                <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                   {fieldErrors.venue}
                 </p>
               )}
@@ -577,11 +580,11 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
                   Details, Kata/Kumite Categories &amp; Age Groups
                 </label>
                 <span
-                  className={`text-[11px] tabular-nums ${
+                  className={`font-mono-tabular text-[11.5px] ${
                     values.description.trim().length >
                     BACKEND_MAX_LENGTHS.tournamentDescription
-                      ? 'font-semibold text-[#C9212B]'
-                      : 'text-[#7B8190]'
+                      ? 'font-semibold text-[#B92922]'
+                      : 'text-[#787268]'
                   }`}
                 >
                   {values.description.trim().length}/
@@ -603,7 +606,7 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
                 }
               />
               {fieldErrors.description && (
-                <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                   {fieldErrors.description}
                 </p>
               )}

@@ -640,19 +640,19 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
     const hasPagination = Boolean(nextCursor) || activePageIndex > 0;
     if (!hasPagination && !scopeHint) return null;
     return (
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFECE6] px-6 py-3">
-        <span className="text-[12px] text-[#7B8190]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EDE8DE] bg-[#FAF8F4]/70 px-6 py-3.5 sm:px-7">
+        <span className="text-[12.5px] text-[#787268]">
           {scopeHint ?? 'Cursor-paginated records (max 50 per page)'}
           {hasPagination ? ` · Page ${activePageIndex + 1}` : ''}
         </span>
         {hasPagination && (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-4">
             {activePageIndex > 1 && (
               <button
                 type="button"
                 disabled={moduleState.loading}
                 onClick={goToFirstPage}
-                className="text-[12.5px] font-semibold text-[#555B6A] hover:text-[#20232B] disabled:opacity-50 cursor-pointer"
+                className="text-[13px] font-semibold text-[#534F49] hover:text-[#171614] disabled:opacity-50 cursor-pointer"
               >
                 First page
               </button>
@@ -662,7 +662,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                 type="button"
                 disabled={moduleState.loading}
                 onClick={goToPreviousPage}
-                className="text-[12.5px] font-semibold text-[#555B6A] hover:text-[#20232B] disabled:opacity-50 cursor-pointer"
+                className="text-[13px] font-semibold text-[#534F49] hover:text-[#171614] disabled:opacity-50 cursor-pointer"
               >
                 Previous page
               </button>
@@ -672,7 +672,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                 type="button"
                 disabled={moduleState.loading}
                 onClick={() => goToNextPage(nextCursor)}
-                className="text-[12.5px] font-semibold text-[#C9212B] hover:text-[#971923] disabled:opacity-50 cursor-pointer"
+                className="text-[13px] font-semibold text-[#B92922] hover:text-[#911E19] disabled:opacity-50 cursor-pointer"
               >
                 {moduleState.loading ? 'Loading...' : 'Next page'}
               </button>
@@ -730,7 +730,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
             }
             noPadding
             action={
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <SegmentedControl
                   ariaLabel="Filter dojos by status"
                   value={statusFilter}
@@ -742,13 +742,13 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                   ]}
                 />
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B8190]" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#787268]" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Filter dojos..."
-                    className="h-9 w-44 rounded-lg border border-[#E7E5E0] bg-[#FBFBF9] pl-9 pr-3 text-[13px] text-[#20232B] placeholder:text-[#7B8190] focus:border-[#20232B] focus:bg-white focus:outline-none"
+                    className="h-10 w-48 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] pl-9 pr-3 text-[13.5px] text-[#171614] placeholder:text-[#8E877D] focus:border-[#171614] focus:outline-none"
                   />
                 </div>
                 <button
@@ -762,7 +762,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                   onClick={() =>
                     setDojoDrawer({ open: true, mode: 'create', dojo: null })
                   }
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-md bg-[#B92922] px-4 text-[13px] font-semibold text-white hover:bg-[#911E19] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Add Dojo</span>
@@ -785,18 +785,18 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[820px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
-                      <th className="px-6 py-3">Dojo</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Lead Instructor</th>
-                      <th className="px-4 py-3 text-right">Karatekas</th>
-                      <th className="px-4 py-3 text-right">
+                    <tr className="border-b border-[#EDE8DE] bg-[#FAF8F4]/70 text-[12px] font-semibold tracking-[0.02em] text-[#787268]">
+                      <th className="px-6 py-3.5 sm:px-7">Dojo</th>
+                      <th className="px-4 py-3.5">Status</th>
+                      <th className="px-4 py-3.5">Lead Instructor</th>
+                      <th className="px-4 py-3.5 text-right">Karatekas</th>
+                      <th className="px-4 py-3.5 text-right">
                         {dataMode === 'api' ? 'Fee Plans' : 'Monthly Fees'}
                       </th>
-                      <th className="px-6 py-3 text-right">Actions</th>
+                      <th className="px-6 py-3.5 text-right sm:px-7">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EFECE6] text-[13.5px]">
+                  <tbody className="divide-y divide-[#EDE8DE] text-[14px]">
                     {rows.map((dojo) => {
                       const isInactive =
                         dojo.apiStatus === 'inactive' ||
@@ -816,26 +816,26 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                       return (
                         <tr
                           key={dojo.id}
-                          className="transition-colors hover:bg-[#FBFBF9]"
+                          className="transition-colors hover:bg-[#FAF8F4]"
                         >
-                          <td className="px-6 py-3.5">
-                            <div className="flex items-center gap-3">
+                          <td className="px-6 py-4 sm:px-7">
+                            <div className="flex items-center gap-3.5">
                               {dataMode === 'api' && (
                                 <AuthenticatedApiImage
                                   service={service}
                                   mediaUrl={dojo.logoUrl}
                                   alt={`${dojo.name} logo`}
                                   fallbackText={dojo.name}
-                                  className="h-9 w-9 rounded-lg"
+                                  className="h-10 w-10 rounded-md"
                                   refreshKey={mediaVersion}
                                 />
                               )}
                               <div>
-                                <p className="font-semibold text-[#20232B]">
+                                <p className="font-semibold text-[#171614]">
                                   {dojo.name}
                                 </p>
-                                <p className="text-[12px] text-[#7B8190]">
-                                  {dojo.code} · {dojo.cityArea}
+                                <p className="mt-0.5 text-[12.5px] text-[#787268]">
+                                  <span className="font-mono-tabular">{dojo.code}</span> · {dojo.cityArea}
                                   {dojo.matAreas > 0
                                     ? ` · ${dojo.matAreas} mats`
                                     : ''}
@@ -843,27 +843,27 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3.5 text-[12.5px] font-semibold">
+                          <td className="px-4 py-4 text-[13px] font-semibold">
                             <span
                               className={
                                 isInactive
-                                  ? 'text-[#7B8190]'
-                                  : 'text-[#1F7A4D]'
+                                  ? 'text-[#787268]'
+                                  : 'text-[#1F6B48]'
                               }
                             >
                               {isInactive ? 'Archived' : 'Active'}
                             </span>
                           </td>
-                          <td className="px-4 py-3.5 text-[#555B6A]">
+                          <td className="px-4 py-4 text-[#534F49]">
                             {dojo.leadInstructor}
                           </td>
-                          <td className="px-4 py-3.5 text-right font-semibold text-[#20232B] tabular-nums">
+                          <td className="px-4 py-4 text-right font-mono-tabular font-semibold text-[#171614]">
                             {dataMode === 'api' && dojo.totalKaratekas === 0
                               ? '—'
                               : formatIndianNumber(dojo.totalKaratekas)}
                           </td>
-                          <td className="px-4 py-3.5 text-right tabular-nums">
-                            <span className="font-semibold text-[#20232B]">
+                          <td className="px-4 py-4 text-right tabular-nums">
+                            <span className="font-mono-tabular font-semibold text-[#171614]">
                               {primaryMonthlyFee > 0
                                 ? formatCurrencyAmount(
                                     primaryMonthlyFee,
@@ -872,19 +872,19 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                                 : '—'}
                             </span>
                             {dataMode === 'api' && primaryMonthlyFee > 0 && (
-                              <span className="ml-1 text-[11.5px] text-[#7B8190]">
+                              <span className="ml-1 text-[12px] text-[#787268]">
                                 /mo
                               </span>
                             )}
                             {feeRate !== null && (
-                              <span className="ml-1.5 text-[12px] text-[#1F7A4D]">
+                              <span className="ml-2 text-[12px] font-semibold text-[#1F6B48]">
                                 {feeRate}%
                               </span>
                             )}
                             {dataMode === 'api' &&
                               (dojo.quarterlyFee !== undefined ||
                                 dojo.annuallyFee !== undefined) && (
-                                <p className="text-[11.5px] text-[#7B8190]">
+                                <p className="mt-0.5 font-mono-tabular text-[11.5px] text-[#787268]">
                                   {dojo.quarterlyFee !== undefined
                                     ? `Q: ${formatCurrencyAmount(
                                         dojo.quarterlyFee,
@@ -904,8 +904,8 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                                 </p>
                               )}
                           </td>
-                          <td className="px-6 py-3.5 text-right">
-                            <div className="inline-flex items-center justify-end gap-3 whitespace-nowrap">
+                          <td className="px-6 py-4 text-right sm:px-7">
+                            <div className="inline-flex items-center justify-end gap-3.5 whitespace-nowrap">
                               <button
                                 type="button"
                                 disabled={!canManageLiveRecords}
@@ -921,7 +921,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                                     dojo,
                                   })
                                 }
-                                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#20232B] hover:text-[#C9212B] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#171614] hover:text-[#B92922] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                               >
                                 <Edit3 className="h-3.5 w-3.5" />
                                 <span>Edit</span>
@@ -940,7 +940,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                                   setArchiveError(null);
                                   setArchiveTarget(dojo);
                                 }}
-                                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#555B6A] hover:text-[#971923] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#534F49] hover:text-[#911E19] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                               >
                                 {isInactive ? (
                                   <>
@@ -961,7 +961,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                                     selectedDojoId === dojo.id ? 'all' : dojo.id,
                                   )
                                 }
-                                className="text-[12.5px] font-semibold text-[#C9212B] hover:text-[#971923] cursor-pointer"
+                                className="text-[13px] font-semibold text-[#B92922] hover:text-[#911E19] cursor-pointer"
                               >
                                 {selectedDojoId === dojo.id
                                   ? 'Clear scope'
@@ -1049,7 +1049,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
             }
             noPadding
             action={
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <SegmentedControl
                   ariaLabel="Filter students"
                   value={statusFilter}
@@ -1060,7 +1060,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                   aria-label="Filter students by belt rank"
                   value={beltFilter}
                   onChange={(e) => setBeltFilter(e.target.value)}
-                  className="h-9 max-w-[160px] rounded-lg border border-[#E7E5E0] bg-[#FBFBF9] px-2.5 text-[12.5px] font-medium text-[#20232B] focus:border-[#20232B] focus:bg-white focus:outline-none"
+                  className="h-10 max-w-[168px] rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-3 text-[13px] font-medium text-[#171614] focus:border-[#171614] focus:outline-none"
                 >
                   <option value="All">All Belts</option>
                   {availableBelts.map((belt) => (
@@ -1070,13 +1070,13 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                   ))}
                 </select>
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7B8190]" />
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#787268]" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search name, roll no, mobile..."
-                    className="h-9 w-52 rounded-lg border border-[#E7E5E0] bg-[#FBFBF9] pl-9 pr-3 text-[13px] text-[#20232B] placeholder:text-[#7B8190] focus:border-[#20232B] focus:bg-white focus:outline-none"
+                    className="h-10 w-56 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] pl-9 pr-3 text-[13.5px] text-[#171614] placeholder:text-[#8E877D] focus:border-[#171614] focus:outline-none"
                   />
                 </div>
                 <button
@@ -1094,7 +1094,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                       student: null,
                     })
                   }
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-md bg-[#B92922] px-4 text-[13px] font-semibold text-white hover:bg-[#911E19] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Register Student</span>
@@ -1102,10 +1102,10 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               </div>
             }
           >
-            <div className="flex items-start gap-2 border-b border-[#EFECE6] bg-[#FBFBF9] px-6 py-2.5 text-[12px] text-[#555B6A]">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7B8190]" />
+            <div className="flex items-start gap-2.5 border-b border-[#EDE8DE] bg-[#FAF8F4] px-6 py-3 text-[12.5px] text-[#534F49] sm:px-7">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#787268]" />
               <span>
-                <span className="font-semibold text-[#20232B]">
+                <span className="font-semibold text-[#171614]">
                   Bulk Student Import:
                 </span>{' '}
                 Currently unavailable on Web — pending backend bulk-import
@@ -1157,24 +1157,24 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[860px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
-                      <th className="px-6 py-3">Karateka</th>
-                      <th className="px-4 py-3">Dojo</th>
-                      <th className="px-4 py-3">Current Rank</th>
-                      <th className="px-4 py-3">
+                    <tr className="border-b border-[#EDE8DE] bg-[#FAF8F4]/70 text-[12px] font-semibold tracking-[0.02em] text-[#787268]">
+                      <th className="px-6 py-3.5 sm:px-7">Karateka</th>
+                      <th className="px-4 py-3.5">Dojo</th>
+                      <th className="px-4 py-3.5">Current Rank</th>
+                      <th className="px-4 py-3.5">
                         {dataMode === 'api'
                           ? 'Fee Plan & Status'
                           : 'Tuition Standing'}
                       </th>
-                      <th className="px-4 py-3 text-right">
+                      <th className="px-4 py-3.5 text-right">
                         {dataMode === 'api'
                           ? 'Admission / Updated'
                           : '30-Day Attendance'}
                       </th>
-                      <th className="px-6 py-3 text-right">Actions</th>
+                      <th className="px-6 py-3.5 text-right sm:px-7">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EFECE6] text-[13.5px]">
+                  <tbody className="divide-y divide-[#EDE8DE] text-[14px]">
                     {rows.map((student) => {
                       const isInactive =
                         student.apiStatus === 'inactive' ||
@@ -1183,53 +1183,58 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                       return (
                         <tr
                           key={student.id}
-                          className="transition-colors hover:bg-[#FBFBF9]"
+                          className="transition-colors hover:bg-[#FAF8F4]"
                         >
-                          <td className="px-6 py-3.5">
-                            <div className="flex items-center gap-3">
+                          <td className="px-6 py-4 sm:px-7">
+                            <div className="flex items-center gap-3.5">
                               {dataMode === 'api' && (
                                 <AuthenticatedApiImage
                                   service={service}
                                   mediaUrl={student.photoUrl}
                                   alt={student.name}
                                   fallbackText={student.name}
-                                  className="h-9 w-9 rounded-full"
+                                  className="h-10 w-10 rounded-full"
                                   refreshKey={mediaVersion}
                                 />
                               )}
                               <div>
-                                <p className="font-semibold text-[#20232B]">
+                                <p className="font-semibold text-[#171614]">
                                   {student.name}
                                 </p>
-                                <p className="text-[12px] text-[#7B8190] tabular-nums">
+                                <p className="mt-0.5 font-mono-tabular text-[12px] text-[#787268]">
                                   {student.rollNumber || student.memberId}
-                                  {student.batchClass
-                                    ? ` · ${student.batchClass}`
-                                    : ''}
+                                  {student.batchClass ? (
+                                    <span className="font-sans">
+                                      {' '}
+                                      · {student.batchClass}
+                                    </span>
+                                  ) : (
+                                    ''
+                                  )}
                                 </p>
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3.5 text-[#555B6A]">
+                          <td className="px-4 py-4 text-[#534F49]">
                             {student.dojoName}
                           </td>
-                          <td className="px-4 py-3.5">
+                          <td className="px-4 py-4">
                             <BeltIndicator
                               beltColor={student.beltColor}
                               rankLabel={student.rankLabel}
                             />
                           </td>
-                          <td className="px-4 py-3.5 text-[13px]">
+                          <td className="px-4 py-4 text-[13.5px]">
                             {dataMode === 'api' ? (
                               <div>
-                                <p className="font-medium text-[#20232B]">
+                                <p className="font-medium text-[#171614]">
                                   {student.feePlan?.trim() || 'No fee plan'}
                                 </p>
                                 <p
                                   className={`text-[12px] font-semibold ${
                                     isInactive
-                                      ? 'text-[#7B8190]'
-                                      : 'text-[#1F7A4D]'
+                                      ? 'text-[#787268]'
+                                      : 'text-[#1F6B48]'
                                   }`}
                                 >
                                   {isInactive ? 'Inactive (Archived)' : 'Active'}
@@ -1239,25 +1244,25 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                               <span
                                 className={`font-semibold ${
                                   student.feeStatus === 'Paid'
-                                    ? 'text-[#1F7A4D]'
+                                    ? 'text-[#1F6B48]'
                                     : student.feeStatus === 'Overdue'
-                                      ? 'text-[#C9212B]'
-                                      : 'text-[#B46312]'
+                                      ? 'text-[#B92922]'
+                                      : 'text-[#A55A10]'
                                 }`}
                               >
                                 {student.feeStatus}
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-3.5 text-right text-[12.5px] text-[#7B8190] tabular-nums">
+                          <td className="px-4 py-4 text-right font-mono-tabular text-[13px] text-[#534F49]">
                             {dataMode === 'api'
                               ? student.lastSession
                               : student.attendanceRate30d !== null
                                 ? `${student.attendanceRate30d}%`
                                 : '—'}
                           </td>
-                          <td className="px-6 py-3.5 text-right">
-                            <div className="inline-flex items-center justify-end gap-3 whitespace-nowrap">
+                          <td className="px-6 py-4 text-right sm:px-7">
+                            <div className="inline-flex items-center justify-end gap-3.5 whitespace-nowrap">
                               <button
                                 type="button"
                                 disabled={!canManageStudents}
@@ -1273,7 +1278,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                                     student,
                                   })
                                 }
-                                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#20232B] hover:text-[#C9212B] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#171614] hover:text-[#B92922] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                               >
                                 <Edit3 className="h-3.5 w-3.5" />
                                 <span>Edit</span>
@@ -1292,7 +1297,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                                   setStudentArchiveError(null);
                                   setStudentArchiveTarget(student);
                                 }}
-                                className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#555B6A] hover:text-[#971923] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                                className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#534F49] hover:text-[#911E19] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                               >
                                 {isInactive ? (
                                   <>
@@ -1349,10 +1354,10 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               ) : undefined
             }
           >
-            <div className="flex items-start gap-2 border-b border-[#EFECE6] bg-[#FBFBF9] px-6 py-2.5 text-[12px] text-[#555B6A]">
-              <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7B8190]" />
+            <div className="flex items-start gap-2.5 border-b border-[#EDE8DE] bg-[#FAF8F4] px-6 py-3 text-[12.5px] text-[#534F49] sm:px-7">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#787268]" />
               <span>
-                <span className="font-semibold text-[#20232B]">
+                <span className="font-semibold text-[#171614]">
                   Read-only on Web:
                 </span>{' '}
                 Instructor Account Management (adding, editing, or provisioning
@@ -1383,57 +1388,57 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[720px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
-                      <th className="px-6 py-3">Instructor</th>
-                      <th className="px-4 py-3">
+                    <tr className="border-b border-[#EDE8DE] bg-[#FAF8F4]/70 text-[12px] font-semibold tracking-[0.02em] text-[#787268]">
+                      <th className="px-6 py-3.5 sm:px-7">Instructor</th>
+                      <th className="px-4 py-3.5">
                         {dataMode === 'api' ? 'Role' : 'Dan Grade'}
                       </th>
-                      <th className="px-4 py-3">
+                      <th className="px-4 py-3.5">
                         {dataMode === 'api' ? 'Assigned Dojos' : 'Primary Dojo'}
                       </th>
-                      <th className="px-4 py-3 text-right">Weekly Classes</th>
-                      <th className="px-4 py-3 text-right">Active Students</th>
-                      <th className="px-6 py-3 text-right">
+                      <th className="px-4 py-3.5 text-right">Weekly Classes</th>
+                      <th className="px-4 py-3.5 text-right">Active Students</th>
+                      <th className="px-6 py-3.5 text-right sm:px-7">
                         {dataMode === 'api' ? 'Account Status' : 'Certification'}
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EFECE6] text-[13.5px]">
+                  <tbody className="divide-y divide-[#EDE8DE] text-[14px]">
                     {instructors.map((inst) => (
                       <tr
                         key={inst.id}
-                        className="transition-colors hover:bg-[#FBFBF9]"
+                        className="transition-colors hover:bg-[#FAF8F4]"
                       >
-                        <td className="px-6 py-3.5">
-                          <p className="font-semibold text-[#20232B]">
+                        <td className="px-6 py-4 sm:px-7">
+                          <p className="font-semibold text-[#171614]">
                             {inst.name}
                           </p>
-                          <p className="text-[12px] text-[#7B8190]">
+                          <p className="mt-0.5 text-[12.5px] text-[#787268]">
                             {inst.designation}
                           </p>
                         </td>
-                        <td className="px-4 py-3.5 text-[#20232B]">
+                        <td className="px-4 py-4 font-medium text-[#171614]">
                           {inst.rank}
                         </td>
-                        <td className="px-4 py-3.5 text-[#555B6A]">
+                        <td className="px-4 py-4 text-[#534F49]">
                           {inst.primaryDojoName}
                         </td>
-                        <td className="px-4 py-3.5 text-right font-semibold text-[#20232B] tabular-nums">
+                        <td className="px-4 py-4 text-right font-mono-tabular font-semibold text-[#171614]">
                           {inst.weeklyClasses !== null ? inst.weeklyClasses : '—'}
                         </td>
-                        <td className="px-4 py-3.5 text-right text-[#20232B] tabular-nums">
+                        <td className="px-4 py-4 text-right font-mono-tabular text-[#171614]">
                           {inst.activeStudents !== null ? inst.activeStudents : '—'}
                         </td>
-                        <td className="px-6 py-3.5 text-right text-[13px] font-semibold">
+                        <td className="px-6 py-4 text-right text-[13px] font-semibold sm:px-7">
                           <span
                             className={
                               inst.certificationStatus === 'Current' ||
                               inst.certificationStatus === 'active'
-                                ? 'text-[#1F7A4D]'
+                                ? 'text-[#1F6B48]'
                                 : inst.certificationStatus === 'disabled' ||
                                     inst.certificationStatus === 'revoked'
-                                  ? 'text-[#C9212B]'
-                                  : 'text-[#B46312]'
+                                  ? 'text-[#B92922]'
+                                  : 'text-[#A55A10]'
                             }
                           >
                             {inst.certificationStatus}
@@ -1458,7 +1463,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
             subtitle={`${schedules.length} upcoming sessions across ${selectedDojoName}`}
             noPadding
             action={
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2.5">
                 <button
                   type="button"
                   disabled={!canPublishNotices}
@@ -1468,7 +1473,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                       : 'Sign in with Live API mode to publish notices'
                   }
                   onClick={() => setNoticeDrawerOpen(true)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-3 text-[12.5px] font-semibold text-[#20232B] hover:border-[#20232B] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-3.5 text-[13px] font-semibold text-[#171614] hover:border-[#171614] hover:bg-[#FAF8F4] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Megaphone className="h-3.5 w-3.5" />
                   <span>Class Notice</span>
@@ -1482,7 +1487,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                       : 'Sign in with Live API mode to build weekly schedules'
                   }
                   onClick={() => setWeeklyDrawerOpen(true)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-3 text-[12.5px] font-semibold text-[#20232B] hover:border-[#20232B] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-3.5 text-[13px] font-semibold text-[#171614] hover:border-[#171614] hover:bg-[#FAF8F4] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Calendar className="h-3.5 w-3.5" />
                   <span>Weekly Builder</span>
@@ -1502,7 +1507,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                       schedule: null,
                     })
                   }
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-md bg-[#B92922] px-4 text-[13px] font-semibold text-white hover:bg-[#911E19] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="h-4 w-4" />
                   <span>Create Schedule</span>
@@ -1538,48 +1543,48 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[820px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
-                      <th className="px-6 py-3">Day &amp; Time</th>
-                      <th className="px-4 py-3">Class</th>
-                      <th className="px-4 py-3">Dojo</th>
-                      <th className="px-4 py-3">Lead Sensei</th>
-                      <th className="px-4 py-3">Schedule Days</th>
-                      <th className="px-6 py-3 text-right">Actions</th>
+                    <tr className="border-b border-[#EDE8DE] bg-[#FAF8F4]/70 text-[12px] font-semibold tracking-[0.02em] text-[#787268]">
+                      <th className="px-6 py-3.5 sm:px-7">Day &amp; Time</th>
+                      <th className="px-4 py-3.5">Class</th>
+                      <th className="px-4 py-3.5">Dojo</th>
+                      <th className="px-4 py-3.5">Lead Sensei</th>
+                      <th className="px-4 py-3.5">Schedule Days</th>
+                      <th className="px-6 py-3.5 text-right sm:px-7">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EFECE6] text-[13.5px]">
+                  <tbody className="divide-y divide-[#EDE8DE] text-[14px]">
                     {schedules.map((cls) => (
                       <tr
                         key={cls.id}
-                        className="transition-colors hover:bg-[#FBFBF9]"
+                        className="transition-colors hover:bg-[#FAF8F4]"
                       >
-                        <td className="px-6 py-3.5 tabular-nums">
-                          <p className="font-semibold text-[#20232B]">
+                        <td className="px-6 py-4 sm:px-7">
+                          <p className="font-mono-tabular font-semibold text-[#171614]">
                             {cls.startTime} – {cls.endTime}
                           </p>
-                          <p className="text-[12px] text-[#7B8190]">
+                          <p className="mt-0.5 text-[12px] text-[#787268]">
                             {cls.dayBucket}
                           </p>
                         </td>
-                        <td className="px-4 py-3.5">
-                          <p className="font-semibold text-[#20232B]">
+                        <td className="px-4 py-4">
+                          <p className="font-semibold text-[#171614]">
                             {cls.title}
                           </p>
-                          <p className="text-[12px] text-[#7B8190]">
+                          <p className="mt-0.5 text-[12.5px] text-[#787268]">
                             {cls.discipline}
                           </p>
                         </td>
-                        <td className="px-4 py-3.5 text-[#555B6A]">
+                        <td className="px-4 py-4 text-[#534F49]">
                           {cls.dojoName}
                         </td>
-                        <td className="px-4 py-3.5 text-[#555B6A]">
+                        <td className="px-4 py-4 text-[#534F49]">
                           {cls.instructorName}
                         </td>
-                        <td className="px-4 py-3.5 text-[#555B6A]">
+                        <td className="px-4 py-4 text-[#534F49]">
                           {cls.beltRange}
                         </td>
-                        <td className="px-6 py-3.5 text-right">
-                          <div className="inline-flex items-center justify-end gap-3 whitespace-nowrap">
+                        <td className="px-6 py-4 text-right sm:px-7">
+                          <div className="inline-flex items-center justify-end gap-3.5 whitespace-nowrap">
                             <button
                               type="button"
                               disabled={!canMarkAttendance}
@@ -1594,7 +1599,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                                   schedule: cls,
                                 })
                               }
-                              className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#C9212B] hover:text-[#971923] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                              className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#B92922] hover:text-[#911E19] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                             >
                               <CheckSquare className="h-3.5 w-3.5" />
                               <span>Attendance</span>
@@ -1614,7 +1619,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                                   schedule: cls,
                                 })
                               }
-                              className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#20232B] hover:text-[#C9212B] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                              className="inline-flex items-center gap-1 text-[13px] font-semibold text-[#171614] hover:text-[#B92922] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
                             >
                               <Edit3 className="h-3.5 w-3.5" />
                               <span>Edit</span>
@@ -1654,7 +1659,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                 onClick={() =>
                   setAttendanceDrawer({ open: true, schedule: null })
                 }
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex h-10 items-center gap-1.5 rounded-md bg-[#B92922] px-4 text-[13px] font-semibold text-white hover:bg-[#911E19] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <CheckSquare className="h-4 w-4" />
                 <span>Mark Session Attendance</span>
@@ -1672,46 +1677,67 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[600px] border-collapse text-left">
+                <table className="w-full min-w-[640px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
-                      <th className="px-6 py-3">Date</th>
-                      <th className="px-4 py-3">Day</th>
-                      <th className="px-4 py-3 text-right">Checked In</th>
-                      <th className="px-4 py-3 text-right">Scheduled</th>
-                      <th className="px-6 py-3 text-right">Attendance Rate</th>
+                    <tr className="border-b border-[#EDE8DE] bg-[#FAF8F4]/70 text-[12px] font-semibold tracking-[0.02em] text-[#787268]">
+                      <th className="px-6 py-3.5 sm:px-7">Date</th>
+                      <th className="px-4 py-3.5">Day</th>
+                      <th className="px-4 py-3.5 text-right">Checked In</th>
+                      <th className="px-4 py-3.5 text-right">Scheduled</th>
+                      <th className="px-6 py-3.5 text-right sm:px-7">
+                        Attendance Rate
+                      </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EFECE6] text-[13.5px] tabular-nums">
+                  <tbody className="divide-y divide-[#EDE8DE] text-[14px]">
                     {[...attendance].reverse().map((row) => {
-                      const rate =
+                      const rateNumeric =
                         row.scheduled > 0
-                          ? ((row.attended / row.scheduled) * 100).toFixed(1)
-                          : '0.0';
+                          ? (row.attended / row.scheduled) * 100
+                          : 0;
+                      const rate = rateNumeric.toFixed(1);
                       return (
                         <tr
                           key={row.dateIso}
-                          className="transition-colors hover:bg-[#FBFBF9]"
+                          className="transition-colors hover:bg-[#FAF8F4]"
                         >
-                          <td className="px-6 py-3 font-semibold text-[#20232B]">
+                          <td className="px-6 py-3.5 font-semibold text-[#171614] sm:px-7">
                             {row.label}
                             {row.isToday && (
-                              <span className="ml-2 text-[11.5px] font-semibold text-[#C9212B]">
+                              <span className="ml-2.5 text-[12px] font-semibold text-[#B92922]">
                                 Today
                               </span>
                             )}
                           </td>
-                          <td className="px-4 py-3 text-[#555B6A]">
+                          <td className="px-4 py-3.5 text-[#534F49]">
                             {row.shortDay || '—'}
                           </td>
-                          <td className="px-4 py-3 text-right font-semibold text-[#20232B]">
+                          <td className="px-4 py-3.5 text-right font-mono-tabular font-semibold text-[#171614]">
                             {row.attended}
                           </td>
-                          <td className="px-4 py-3 text-right text-[#555B6A]">
+                          <td className="px-4 py-3.5 text-right font-mono-tabular text-[#534F49]">
                             {row.scheduled}
                           </td>
-                          <td className="px-6 py-3 text-right font-semibold text-[#20232B]">
-                            {rate}%
+                          <td className="px-6 py-3.5 text-right sm:px-7">
+                            <div className="inline-flex items-center justify-end gap-3">
+                              <div
+                                className="hidden h-[4px] w-20 overflow-hidden rounded-full bg-[#EDE8DE] sm:block"
+                                aria-hidden="true"
+                              >
+                                <div
+                                  className="h-full rounded-full"
+                                  style={{
+                                    width: `${Math.min(100, rateNumeric)}%`,
+                                    backgroundColor: row.isToday
+                                      ? '#B92922'
+                                      : '#1E3251',
+                                  }}
+                                />
+                              </div>
+                              <span className="font-mono-tabular font-semibold text-[#171614]">
+                                {rate}%
+                              </span>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -1773,7 +1799,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                     : 'Sign in with Live API mode to record fee payments'
                 }
                 onClick={() => setPaymentDrawerOpen(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex h-10 items-center gap-1.5 rounded-md bg-[#B92922] px-4 text-[13px] font-semibold text-white hover:bg-[#911E19] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Plus className="h-4 w-4" />
                 <span>Record Fee Payment</span>
@@ -1793,52 +1819,52 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[740px] border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
-                      <th className="px-6 py-3">Invoice</th>
-                      <th className="px-4 py-3">Karateka</th>
-                      <th className="px-4 py-3">Dojo</th>
-                      <th className="px-4 py-3">Plan</th>
-                      <th className="px-4 py-3 text-right">Amount</th>
-                      <th className="px-6 py-3 text-right">Status</th>
+                    <tr className="border-b border-[#EDE8DE] bg-[#FAF8F4]/70 text-[12px] font-semibold tracking-[0.02em] text-[#787268]">
+                      <th className="px-6 py-3.5 sm:px-7">Invoice</th>
+                      <th className="px-4 py-3.5">Karateka</th>
+                      <th className="px-4 py-3.5">Dojo</th>
+                      <th className="px-4 py-3.5">Plan</th>
+                      <th className="px-4 py-3.5 text-right">Amount</th>
+                      <th className="px-6 py-3.5 text-right sm:px-7">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EFECE6] text-[13.5px]">
+                  <tbody className="divide-y divide-[#EDE8DE] text-[14px]">
                     {feeLedger.map((item) => (
                       <tr
                         key={item.id}
-                        className="transition-colors hover:bg-[#FBFBF9]"
+                        className="transition-colors hover:bg-[#FAF8F4]"
                       >
-                        <td className="px-6 py-3.5 tabular-nums">
-                          <p className="font-semibold text-[#20232B]">
+                        <td className="px-6 py-4 sm:px-7">
+                          <p className="font-mono-tabular font-semibold text-[#171614]">
                             {item.invoiceNo}
                           </p>
-                          <p className="text-[12px] text-[#7B8190]">
+                          <p className="mt-0.5 font-mono-tabular text-[12px] text-[#787268]">
                             {item.dueDate}
                           </p>
                         </td>
-                        <td className="px-4 py-3.5 text-[#20232B]">
+                        <td className="px-4 py-4 font-medium text-[#171614]">
                           {item.studentName}
                         </td>
-                        <td className="px-4 py-3.5 text-[#555B6A]">
+                        <td className="px-4 py-4 text-[#534F49]">
                           {item.dojoName}
                         </td>
-                        <td className="px-4 py-3.5 text-[#555B6A]">
+                        <td className="px-4 py-4 text-[#534F49]">
                           {item.planName}
                         </td>
-                        <td className="px-4 py-3.5 text-right font-semibold text-[#20232B] tabular-nums">
+                        <td className="px-4 py-4 text-right font-mono-tabular font-semibold text-[#171614]">
                           {formatCurrencyAmount(
                             item.amount,
                             item.currencySymbol ?? organisation.currencySymbol,
                           )}
                         </td>
-                        <td className="px-6 py-3.5 text-right text-[13px] font-semibold">
+                        <td className="px-6 py-4 text-right text-[13px] font-semibold sm:px-7">
                           <span
                             className={
                               item.status === 'Settled'
-                                ? 'text-[#1F7A4D]'
+                                ? 'text-[#1F6B48]'
                                 : item.status === 'Overdue'
-                                  ? 'text-[#C9212B]'
-                                  : 'text-[#B46312]'
+                                  ? 'text-[#B92922]'
+                                  : 'text-[#A55A10]'
                             }
                           >
                             {item.status}
@@ -1905,7 +1931,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                         tournament: null,
                       })
                     }
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                    className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#B92922] px-4 text-[13px] font-semibold text-white hover:bg-[#911E19] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Announce Tournament</span>
@@ -1915,10 +1941,10 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
             }
           >
             {moduleId === 'grading' && (
-              <div className="flex items-start gap-2 border-b border-[#EFECE6] bg-[#FBFBF9] px-6 py-2.5 text-[12px] text-[#555B6A]">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#7B8190]" />
+              <div className="flex items-start gap-2.5 border-b border-[#EDE8DE] bg-[#FAF8F4] px-6 py-3.5 text-[12.5px] leading-relaxed text-[#534F49] sm:px-7">
+                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#787268]" />
                 <span>
-                  <span className="font-semibold text-[#20232B]">
+                  <span className="font-semibold text-[#171614]">
                     Read-only on Web:
                   </span>{' '}
                   Belt Promotions (awarding or editing Kyu/Dan promotions) is
@@ -1949,41 +1975,41 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                 }}
               />
             ) : (
-              <div className="divide-y divide-[#EFECE6]">
+              <div className="divide-y divide-[#EDE8DE]">
                 {filtered.map((evt) => (
                   <div
                     key={evt.id}
-                    className="flex flex-col justify-between gap-3 px-6 py-5 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-4 px-6 py-5 transition-colors hover:bg-[#FAF8F4] sm:flex-row sm:items-center sm:px-7"
                   >
-                    <div className="flex items-start gap-3.5">
+                    <div className="flex items-start gap-4">
                       {dataMode === 'api' && moduleId === 'events' && (
                         <AuthenticatedApiImage
                           service={service}
                           mediaUrl={evt.posterUrl}
                           alt={evt.title}
                           fallbackText={evt.monthShort}
-                          className="h-12 w-12 rounded-lg"
+                          className="h-12 w-12 rounded-md"
                           refreshKey={mediaVersion}
                         />
                       )}
                       <div>
-                        <p className="text-[12px] font-semibold text-[#C9212B] tabular-nums">
+                        <p className="font-mono-tabular text-[12px] font-semibold text-[#B92922]">
                           {evt.dateLabel}
                         </p>
-                        <h3 className="mt-1 text-[15px] font-bold text-[#20232B]">
+                        <h3 className="font-display mt-1 text-[17px] font-bold tracking-[-0.015em] text-[#171614]">
                           {evt.title}
                         </h3>
-                        <p className="mt-1 text-[13px] text-[#555B6A]">
+                        <p className="mt-1 text-[13.5px] text-[#534F49]">
                           {evt.venue} · {evt.chiefExaminerOrHost}
                         </p>
                       </div>
                     </div>
-                    <div className="flex items-center gap-4 text-left sm:text-right">
+                    <div className="flex items-center gap-5 text-left sm:text-right">
                       <div>
-                        <p className="text-[13.5px] font-semibold text-[#20232B] tabular-nums">
+                        <p className="font-mono-tabular text-[13.5px] font-semibold text-[#171614]">
                           {evt.participantsLabel}
                         </p>
-                        <p className="mt-0.5 text-[12px] text-[#7B8190]">
+                        <p className="mt-0.5 text-[12px] font-medium text-[#787268]">
                           {evt.statusLabel}
                         </p>
                       </div>
@@ -2003,7 +2029,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                               tournament: evt,
                             })
                           }
-                          className="inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#20232B] hover:text-[#C9212B] disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#171614] hover:text-[#B92922] disabled:cursor-not-allowed disabled:opacity-40 transition-colors cursor-pointer"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                           <span>Edit</span>
@@ -2036,7 +2062,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                     : 'Sign in with Live API mode to publish class notices'
                 }
                 onClick={() => setNoticeDrawerOpen(true)}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#C9212B] px-3.5 text-[12.5px] font-semibold text-white hover:bg-[#971923] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
+                className="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#B92922] px-4 text-[13px] font-semibold text-white hover:bg-[#911E19] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer whitespace-nowrap"
               >
                 <Megaphone className="h-4 w-4" />
                 <span>Publish Class Notice</span>
@@ -2053,26 +2079,26 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                 }
               />
             ) : (
-              <div className="divide-y divide-[#EFECE6]">
+              <div className="divide-y divide-[#EDE8DE]">
                 {announcements.map((item) => (
                   <div
                     key={item.id}
-                    className="flex flex-col justify-between gap-2 px-6 py-4 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-3 px-6 py-5 transition-colors hover:bg-[#FAF8F4] sm:flex-row sm:items-center sm:px-7"
                   >
                     <div>
-                      <p className="text-[14px] font-semibold text-[#20232B]">
+                      <p className="text-[14.5px] font-semibold text-[#171614]">
                         {item.title}
                       </p>
-                      <p className="mt-0.5 text-[12.5px] text-[#555B6A]">
+                      <p className="mt-1 text-[13px] text-[#534F49]">
                         {item.dojoName} · Audience: {item.audience} · By{' '}
                         {item.publishedBy}
                       </p>
                     </div>
-                    <div className="shrink-0 text-left sm:text-right tabular-nums">
-                      <p className="text-[12.5px] font-semibold text-[#20232B]">
+                    <div className="shrink-0 text-left sm:text-right font-mono-tabular">
+                      <p className="text-[13px] font-semibold text-[#171614]">
                         {item.readRate}
                       </p>
-                      <p className="text-[11.5px] text-[#7B8190]">
+                      <p className="mt-0.5 text-[12px] text-[#787268]">
                         {item.publishedDate}
                       </p>
                     </div>
@@ -2145,43 +2171,43 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
         ];
 
         return (
-          <div className="space-y-6">
+          <div className="space-y-7">
             <SectionCard
               title="Executive Reports Directory"
               subtitle="Aligned with the five implemented API report endpoints: students, attendance, fees, grading, events"
               noPadding
             >
-              <div className="divide-y divide-[#EFECE6]">
+              <div className="divide-y divide-[#EDE8DE]">
                 {summaryRows.map((report) => {
                   const isActive =
                     dataMode === 'api' && selectedReportType === report.type;
                   return (
                     <div
                       key={report.type}
-                      className={`flex flex-col justify-between gap-2 px-6 py-4 sm:flex-row sm:items-center ${
-                        isActive ? 'bg-[#FDF3F3]/60' : ''
+                      className={`flex flex-col justify-between gap-3 px-6 py-4.5 transition-colors sm:flex-row sm:items-center sm:px-7 ${
+                        isActive ? 'bg-[#FBF1EF]/70' : 'hover:bg-[#FAF8F4]'
                       }`}
                     >
                       <div>
-                        <p className="text-[14px] font-semibold text-[#20232B]">
+                        <p className="text-[14.5px] font-semibold text-[#171614]">
                           {report.name}
                         </p>
-                        <p className="mt-0.5 text-[12.5px] text-[#7B8190]">
+                        <p className="mt-0.5 text-[13px] text-[#787268]">
                           {report.cadence}
                         </p>
                       </div>
-                      <div className="flex items-center gap-4">
-                        <p className="text-[13px] font-semibold text-[#20232B] tabular-nums">
+                      <div className="flex items-center gap-5">
+                        <p className="font-mono-tabular text-[13.5px] font-semibold text-[#171614]">
                           {report.metric}
                         </p>
                         {dataMode === 'api' && (
                           <button
                             type="button"
                             onClick={() => setSelectedReportType(report.type)}
-                            className={`text-[12.5px] font-semibold cursor-pointer ${
+                            className={`text-[13px] font-semibold transition-colors cursor-pointer ${
                               isActive
-                                ? 'text-[#971923]'
-                                : 'text-[#C9212B] hover:text-[#971923]'
+                                ? 'text-[#911E19]'
+                                : 'text-[#B92922] hover:text-[#911E19]'
                             }`}
                           >
                             {isActive ? 'Viewing' : 'Inspect'}
@@ -2229,27 +2255,27 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[680px] border-collapse text-left">
                       <thead>
-                        <tr className="border-b border-[#EFECE6] text-[12px] font-semibold text-[#7B8190]">
+                        <tr className="border-b border-[#EDE8DE] bg-[#FAF8F4] text-[12px] font-semibold text-[#787268]">
                           {columns.map((col) => (
                             <th
                               key={col.key}
-                              className="px-5 py-3 first:px-6 last:px-6"
+                              className="px-5 py-3.5 first:px-6 last:px-6 sm:first:px-7 sm:last:px-7"
                             >
                               {col.label}
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#EFECE6] text-[13px]">
+                      <tbody className="divide-y divide-[#EDE8DE] text-[13.5px]">
                         {reportData.items.map((row) => (
                           <tr
                             key={row.id}
-                            className="transition-colors hover:bg-[#FBFBF9]"
+                            className="transition-colors hover:bg-[#FAF8F4]"
                           >
                             {columns.map((col) => (
                               <td
                                 key={col.key}
-                                className="px-5 py-3 first:px-6 first:font-semibold first:text-[#20232B] last:px-6 text-[#555B6A] tabular-nums"
+                                className="px-5 py-3.5 first:px-6 first:font-semibold first:text-[#171614] last:px-6 sm:first:px-7 sm:last:px-7 text-[#534F49] font-mono-tabular"
                               >
                                 {formatReportCellValue(
                                   col.key,
@@ -2273,7 +2299,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
 
       case 'settings':
         return (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-7 lg:grid-cols-2">
             <SectionCard
               title="Organisation Profile"
               subtitle="Federation identity synchronised with DojoFLOW mobile"
@@ -2287,7 +2313,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                       : 'Sign in with Live API mode to edit organisation profile'
                   }
                   onClick={() => setOrgDrawerOpen(true)}
-                  className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-3 text-[12px] font-semibold text-[#20232B] hover:border-[#20232B] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
+                  className="inline-flex h-8.5 items-center gap-1.5 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-3.5 text-[12.5px] font-semibold text-[#171614] hover:border-[#171614] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                   <span>Edit Profile</span>
@@ -2295,63 +2321,63 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               }
             >
               {dataMode === 'api' && (
-                <div className="mb-4 flex items-center gap-3.5 border-b border-[#EFECE6] pb-4">
+                <div className="mb-5 flex items-center gap-4 border-b border-[#EDE8DE] pb-5">
                   <AuthenticatedApiImage
                     service={service}
                     mediaUrl={organisation.logoUrl}
                     alt={`${organisation.name} logo`}
                     fallbackText={organisation.shortName || organisation.name}
-                    className="h-12 w-12 rounded-xl"
+                    className="h-13 w-13 rounded-md"
                     refreshKey={mediaVersion}
                   />
                   <div className="min-w-0">
-                    <p className="truncate text-[14.5px] font-bold text-[#20232B]">
+                    <p className="font-display truncate text-[17px] font-bold text-[#171614]">
                       {organisation.name}
                     </p>
-                    <p className="text-[12px] text-[#7B8190]">
+                    <p className="mt-0.5 text-[12.5px] text-[#787268]">
                       {organisation.shortName} · {organisation.style}
                     </p>
                   </div>
                 </div>
               )}
 
-              <dl className="divide-y divide-[#EFECE6] text-[13.5px]">
-                <div className="flex justify-between gap-4 py-3 first:pt-0">
-                  <dt className="text-[#7B8190]">Organisation Name</dt>
-                  <dd className="text-right font-semibold text-[#20232B]">
+              <dl className="divide-y divide-[#EDE8DE] text-[13.5px]">
+                <div className="flex justify-between gap-4 py-3.5 first:pt-0">
+                  <dt className="text-[#787268]">Organisation Name</dt>
+                  <dd className="text-right font-semibold text-[#171614]">
                     {organisation.name}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-[#7B8190]">Martial Arts Style</dt>
-                  <dd className="text-right font-semibold text-[#20232B]">
+                <div className="flex justify-between gap-4 py-3.5">
+                  <dt className="text-[#787268]">Martial Arts Style</dt>
+                  <dd className="text-right font-semibold text-[#171614]">
                     {organisation.style}
                   </dd>
                 </div>
                 {organisation.topSenseiName && (
-                  <div className="flex justify-between gap-4 py-3">
-                    <dt className="text-[#7B8190]">Top Sensei</dt>
-                    <dd className="text-right font-semibold text-[#20232B]">
+                  <div className="flex justify-between gap-4 py-3.5">
+                    <dt className="text-[#787268]">Top Sensei</dt>
+                    <dd className="text-right font-semibold text-[#171614]">
                       {organisation.topSenseiName}
                     </dd>
                   </div>
                 )}
-                <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-[#7B8190]">Founded</dt>
-                  <dd className="text-right font-semibold text-[#20232B] tabular-nums">
+                <div className="flex justify-between gap-4 py-3.5">
+                  <dt className="text-[#787268]">Founded</dt>
+                  <dd className="text-right font-mono-tabular font-semibold text-[#171614]">
                     {organisation.foundedYear}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-[#7B8190]">Headquarters</dt>
-                  <dd className="text-right font-semibold text-[#20232B]">
+                <div className="flex justify-between gap-4 py-3.5">
+                  <dt className="text-[#787268]">Headquarters</dt>
+                  <dd className="text-right font-semibold text-[#171614]">
                     {organisation.headquarters}
                   </dd>
                 </div>
                 {(organisation.contactEmail || organisation.contactPhone) && (
-                  <div className="flex justify-between gap-4 py-3">
-                    <dt className="text-[#7B8190]">Contact</dt>
-                    <dd className="text-right font-medium text-[#20232B]">
+                  <div className="flex justify-between gap-4 py-3.5">
+                    <dt className="text-[#787268]">Contact</dt>
+                    <dd className="text-right font-medium text-[#171614]">
                       {[organisation.contactEmail, organisation.contactPhone]
                         .filter(Boolean)
                         .join(' · ')}
@@ -2359,16 +2385,16 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                   </div>
                 )}
                 {organisation.affiliation && (
-                  <div className="flex justify-between gap-4 py-3">
-                    <dt className="text-[#7B8190]">Affiliation</dt>
-                    <dd className="text-right font-medium text-[#20232B]">
+                  <div className="flex justify-between gap-4 py-3.5">
+                    <dt className="text-[#787268]">Affiliation</dt>
+                    <dd className="text-right font-medium text-[#171614]">
                       {organisation.affiliation}
                     </dd>
                   </div>
                 )}
-                <div className="flex justify-between gap-4 py-3 last:pb-0">
-                  <dt className="text-[#7B8190]">Billing Currency</dt>
-                  <dd className="text-right font-semibold text-[#20232B]">
+                <div className="flex justify-between gap-4 py-3.5 last:pb-0">
+                  <dt className="text-[#787268]">Billing Currency</dt>
+                  <dd className="text-right font-mono-tabular font-semibold text-[#171614]">
                     {organisation.currencyCode} ({organisation.currencySymbol})
                   </dd>
                 </div>
@@ -2377,44 +2403,47 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
 
             <SectionCard
               title="Web Administration Access Policy"
-              subtitle="Role governance &amp; backend connection status"
+              subtitle="Role governance & backend connection status"
             >
-              <dl className="divide-y divide-[#EFECE6] text-[13.5px]">
-                <div className="flex justify-between gap-4 py-3 first:pt-0">
-                  <dt className="text-[#7B8190]">Authorised Web Roles</dt>
-                  <dd className="text-right font-semibold text-[#20232B]">
+              <dl className="divide-y divide-[#EDE8DE] text-[13.5px]">
+                <div className="flex justify-between gap-4 py-3.5 first:pt-0">
+                  <dt className="text-[#787268]">Authorised Web Roles</dt>
+                  <dd className="text-right font-semibold text-[#171614]">
                     Founder, Top Sensei
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-[#7B8190]">Active Perspective</dt>
-                  <dd className="text-right font-semibold text-[#971923]">
+                <div className="flex justify-between gap-4 py-3.5">
+                  <dt className="text-[#787268]">Active Perspective</dt>
+                  <dd className="text-right font-semibold text-[#911E19]">
                     {currentAdmin.role} · {currentAdmin.name}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-[#7B8190]">Active Data Mode</dt>
-                  <dd className="text-right font-semibold text-[#20232B]">
+                <div className="flex justify-between gap-4 py-3.5">
+                  <dt className="text-[#787268]">Active Data Mode</dt>
+                  <dd className="text-right font-semibold text-[#171614]">
                     {dataMode === 'api'
                       ? 'HTTPS Management API (Live)'
                       : 'DEMO DATA (Isolated Preview)'}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-[#7B8190]">Firebase Project</dt>
-                  <dd className="text-right font-medium text-[#20232B] tabular-nums">
+                <div className="flex justify-between gap-4 py-3.5">
+                  <dt className="text-[#787268]">Firebase Project</dt>
+                  <dd className="text-right font-mono-tabular font-medium text-[#171614]">
                     {runtimeConfig.firebase.projectId || 'Not configured'}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-[#7B8190]">Management API URL</dt>
-                  <dd className="max-w-[260px] truncate text-right font-medium text-[#20232B]" title={runtimeConfig.apiBaseUrl || 'Not configured'}>
+                <div className="flex justify-between gap-4 py-3.5">
+                  <dt className="text-[#787268]">Management API URL</dt>
+                  <dd
+                    className="max-w-[260px] truncate text-right font-mono-tabular text-[12.5px] font-medium text-[#171614]"
+                    title={runtimeConfig.apiBaseUrl || 'Not configured'}
+                  >
                     {runtimeConfig.apiBaseUrl || 'Not configured'}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-[#7B8190]">Authentication Status</dt>
-                  <dd className="text-right font-medium text-[#555B6A]">
+                <div className="flex justify-between gap-4 py-3.5">
+                  <dt className="text-[#787268]">Authentication Status</dt>
+                  <dd className="text-right font-medium text-[#534F49]">
                     {dataMode === 'api'
                       ? 'Signed in via Google (Firebase Auth)'
                       : runtimeConfig.isLiveModeReady
@@ -2424,9 +2453,9 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                           : 'Pending Firebase Web Config'}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 py-3 last:pb-0">
-                  <dt className="text-[#7B8190]">App Check</dt>
-                  <dd className="text-right font-medium text-[#555B6A]">
+                <div className="flex justify-between gap-4 py-3.5 last:pb-0">
+                  <dt className="text-[#787268]">App Check</dt>
+                  <dd className="text-right font-medium text-[#534F49]">
                     {runtimeConfig.appCheck.isConfigured
                       ? runtimeConfig.appCheck.enforce
                         ? 'Configured (Enforced)'
@@ -2436,12 +2465,12 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                 </div>
               </dl>
 
-              <div className="mt-5 border-t border-[#EFECE6] pt-4">
+              <div className="mt-5 border-t border-[#EDE8DE] pt-4">
                 {dataMode === 'api' && onSignOut ? (
                   <button
                     type="button"
                     onClick={onSignOut}
-                    className="inline-flex h-9 items-center rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-4 text-[12.5px] font-semibold text-[#971923] hover:border-[#C9212B] transition-colors cursor-pointer"
+                    className="inline-flex h-9 items-center rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-4 text-[13px] font-semibold text-[#911E19] hover:border-[#B92922] hover:bg-[#FBF1EF] transition-colors cursor-pointer"
                   >
                     Sign out of live session
                   </button>
@@ -2450,7 +2479,7 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                     <button
                       type="button"
                       onClick={onOpenLiveSignIn}
-                      className="inline-flex h-9 items-center rounded-lg bg-[#20232B] px-4 text-[12.5px] font-semibold text-white hover:bg-[#2F3340] transition-colors cursor-pointer"
+                      className="inline-flex h-9 items-center rounded-md bg-[#171614] px-4 text-[13px] font-semibold text-[#FAF8F4] hover:bg-[#2E2B27] transition-colors cursor-pointer"
                     >
                       Open Live Admin Sign-In
                     </button>
@@ -2473,45 +2502,45 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                       : 'Sign in with Live API mode to edit template defaults'
                   }
                   onClick={() => setWhatsAppDrawerOpen(true)}
-                  className="inline-flex h-8.5 items-center gap-1.5 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-3 text-[12px] font-semibold text-[#20232B] hover:border-[#20232B] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
+                  className="inline-flex h-8.5 items-center gap-1.5 rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-3.5 text-[12.5px] font-semibold text-[#171614] hover:border-[#171614] disabled:cursor-not-allowed disabled:opacity-45 transition-colors cursor-pointer"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                   <span>Edit Template</span>
                 </button>
               }
             >
-              <dl className="divide-y divide-[#EFECE6] text-[13px]">
-                <div className="flex justify-between gap-4 py-2.5 first:pt-0">
-                  <dt className="shrink-0 text-[#7B8190]">Affiliation Line</dt>
-                  <dd className="text-right font-medium text-[#20232B]">
+              <dl className="divide-y divide-[#EDE8DE] text-[13.5px]">
+                <div className="flex justify-between gap-4 py-3 first:pt-0">
+                  <dt className="shrink-0 text-[#787268]">Affiliation Line</dt>
+                  <dd className="text-right font-medium text-[#171614]">
                     {(organisation.rawProfile?.affiliation || organisation.affiliation || '').trim() ||
                       WHATSAPP_TEMPLATE_FALLBACKS.affiliation}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="shrink-0 text-[#7B8190]">Greeting Line</dt>
-                  <dd className="text-right font-medium text-[#20232B]">
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="shrink-0 text-[#787268]">Greeting Line</dt>
+                  <dd className="text-right font-medium text-[#171614]">
                     {(organisation.rawProfile?.announcementGreeting || '').trim() ||
                       WHATSAPP_TEMPLATE_FALLBACKS.announcementGreeting}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="shrink-0 text-[#7B8190]">Default Uniform</dt>
-                  <dd className="text-right font-medium text-[#20232B]">
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="shrink-0 text-[#787268]">Default Uniform</dt>
+                  <dd className="text-right font-medium text-[#171614]">
                     {(organisation.rawProfile?.defaultUniform || '').trim() ||
                       WHATSAPP_TEMPLATE_FALLBACKS.defaultUniform}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 py-2.5">
-                  <dt className="shrink-0 text-[#7B8190]">Default Items to Bring</dt>
-                  <dd className="text-right font-medium text-[#20232B]">
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="shrink-0 text-[#787268]">Default Items to Bring</dt>
+                  <dd className="text-right font-medium text-[#171614]">
                     {(organisation.rawProfile?.defaultItemsToBring || '').trim() ||
                       WHATSAPP_TEMPLATE_FALLBACKS.defaultItemsToBring}
                   </dd>
                 </div>
-                <div className="flex justify-between gap-4 py-2.5 last:pb-0">
-                  <dt className="shrink-0 text-[#7B8190]">Closing Sign-off</dt>
-                  <dd className="text-right font-medium text-[#20232B]">
+                <div className="flex justify-between gap-4 py-3 last:pb-0">
+                  <dt className="shrink-0 text-[#787268]">Closing Sign-off</dt>
+                  <dd className="text-right font-medium text-[#171614]">
                     {(organisation.rawProfile?.announcementClosing || '').trim() ||
                       WHATSAPP_TEMPLATE_FALLBACKS.announcementClosing}
                   </dd>
@@ -2527,21 +2556,21 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               {quickSettingError && (
                 <p
                   role="alert"
-                  className="mb-3 rounded-lg border border-[#F1C5C8] bg-[#FDF2F3] px-3 py-2 text-[12px] font-medium text-[#971923]"
+                  className="mb-4 rounded-md border border-[#EBC4BF] bg-[#FBF1EF] px-3.5 py-2.5 text-[12.5px] font-medium text-[#911E19]"
                 >
                   {quickSettingError}
                 </p>
               )}
 
-              <div className="space-y-5">
+              <div className="space-y-6">
                 <div>
-                  <p className="text-[12px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+                  <p className="text-[13px] font-semibold text-[#171614]">
                     Select Language
                   </p>
                   <div
                     role="radiogroup"
                     aria-label="Select Language"
-                    className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3"
+                    className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3"
                   >
                     {ANDROID_APP_LANGUAGES.map((lang) => {
                       const activeLang =
@@ -2560,18 +2589,18 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                           onClick={() =>
                             void handleQuickOrgPreferenceChange('language', lang)
                           }
-                          className={`flex items-center justify-between rounded-lg border px-3 py-2 text-[12.5px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`flex items-center justify-between rounded-md border px-3.5 py-2.5 text-[13px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                             checked
-                              ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
-                              : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B]'
+                              ? 'border-[#B92922] bg-[#FBF1EF] text-[#911E19]'
+                              : 'border-[#E6E0D5] bg-[#FFFFFF] text-[#534F49] hover:border-[#171614] hover:text-[#171614]'
                           }`}
                         >
                           <span>{lang}</span>
                           <span
                             className={`h-2.5 w-2.5 rounded-full border ${
                               checked
-                                ? 'border-[#C9212B] bg-[#C9212B]'
-                                : 'border-[#D6D3CC]'
+                                ? 'border-[#B92922] bg-[#B92922]'
+                                : 'border-[#CFC7B8]'
                             }`}
                           />
                         </button>
@@ -2580,14 +2609,14 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                   </div>
                 </div>
 
-                <div className="border-t border-[#EFECE6] pt-4">
-                  <p className="text-[12px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+                <div className="border-t border-[#EDE8DE] pt-5">
+                  <p className="text-[13px] font-semibold text-[#171614]">
                     Select Operational Currency
                   </p>
                   <div
                     role="radiogroup"
                     aria-label="Select Operational Currency"
-                    className="mt-2 space-y-1.5"
+                    className="mt-2.5 space-y-2"
                   >
                     {SETTINGS_SUPPORTED_CURRENCIES.map((item) => {
                       const checked =
@@ -2608,18 +2637,18 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                               item.code,
                             )
                           }
-                          className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-[12.5px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`flex w-full items-center justify-between rounded-md border px-3.5 py-2.5 text-left text-[13px] font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                             checked
-                              ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
-                              : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B]'
+                              ? 'border-[#B92922] bg-[#FBF1EF] text-[#911E19]'
+                              : 'border-[#E6E0D5] bg-[#FFFFFF] text-[#534F49] hover:border-[#171614] hover:text-[#171614]'
                           }`}
                         >
                           <span>{item.label}</span>
                           <span
                             className={`h-2.5 w-2.5 shrink-0 rounded-full border ${
                               checked
-                                ? 'border-[#C9212B] bg-[#C9212B]'
-                                : 'border-[#D6D3CC]'
+                                ? 'border-[#B92922] bg-[#B92922]'
+                                : 'border-[#CFC7B8]'
                             }`}
                           />
                         </button>
@@ -2635,29 +2664,31 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Module Page Header */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <div className="space-y-7">
+      {/* Editorial Module Page Header */}
+      <div className="flex flex-col justify-between gap-4 border-b border-[#E6E0D5] pb-6 sm:flex-row sm:items-end">
         <div className="min-w-0">
           <button
             type="button"
             onClick={onBackToDashboard}
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#555B6A] hover:text-[#C9212B] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#534F49] hover:text-[#B92922] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Dashboard</span>
           </button>
 
-          <h1 className="mt-2 text-[24px] font-bold tracking-[-0.025em] text-[#20232B]">
+          <h1 className="font-display mt-2.5 text-[28px] font-bold tracking-[-0.02em] text-[#171614] sm:text-[32px]">
             {meta.label}
           </h1>
-          <p className="mt-1 text-[13.5px] text-[#555B6A]">{meta.description}</p>
+          <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#534F49]">
+            {meta.description}
+          </p>
         </div>
 
-        <p className="shrink-0 text-[12.5px] font-medium text-[#7B8190]">
+        <p className="shrink-0 text-[13px] font-medium text-[#787268]">
           <span>Scope: {selectedDojoName}</span>
           <span aria-hidden="true"> · </span>
-          <span className={dataMode === 'demo' ? 'font-semibold text-[#971923]' : ''}>
+          <span className={dataMode === 'demo' ? 'font-semibold text-[#911E19]' : ''}>
             {dataMode === 'api' ? 'HTTPS Management API' : 'DEMO DATA'}
           </span>
         </p>

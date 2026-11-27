@@ -1,4 +1,5 @@
 import React from 'react';
+import { EnsoMark } from './EnsoMark';
 
 interface EmptyStateProps {
   title: string;
@@ -7,6 +8,10 @@ interface EmptyStateProps {
   onAction?: () => void;
 }
 
+/**
+ * Calm Zen empty state with restrained Ensō ink mark, generous breathing room,
+ * and clear recovery action.
+ */
 export const EmptyState: React.FC<EmptyStateProps> = ({
   title,
   description,
@@ -14,14 +19,24 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   onAction,
 }) => {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-      <p className="text-[14px] font-semibold text-[#20232B]">{title}</p>
-      <p className="mt-1 max-w-sm text-[13px] text-[#7B8190]">{description}</p>
+    <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+      <EnsoMark
+        className="h-12 w-12 opacity-30"
+        strokeColor="#787268"
+        accentColor="#B92922"
+        showAccentDot
+      />
+      <p className="mt-4 font-display text-[17px] font-bold text-[#171614]">
+        {title}
+      </p>
+      <p className="mt-1.5 max-w-md text-[13.5px] leading-relaxed text-[#787268]">
+        {description}
+      </p>
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="mt-4 rounded-lg border border-[#D6D3CC] bg-[#FFFFFF] px-4 py-2 text-[12.5px] font-semibold text-[#20232B] hover:border-[#20232B] transition-colors cursor-pointer"
+          className="mt-5 inline-flex h-10 items-center justify-center rounded-md border border-[#CFC7B8] bg-[#FFFFFF] px-4 text-[13px] font-semibold text-[#171614] hover:border-[#171614] hover:bg-[#FAF8F4] transition-colors cursor-pointer whitespace-nowrap"
         >
           {actionLabel}
         </button>

@@ -29,6 +29,14 @@ import {
   findPotentialDuplicateStudents,
   StudentFormValues,
 } from '../../utils/validation';
+import {
+  FORM_CHIP_ACTIVE_CLASS,
+  FORM_CHIP_IDLE_CLASS,
+  FORM_INPUT_CLASS,
+  FORM_INPUT_ERROR_CLASS,
+  FORM_LABEL_CLASS,
+  FORM_SECTION_HEADING_CLASS,
+} from '../../theme/tokens';
 import { FormDrawer } from '../ui/FormDrawer';
 import { MediaUploader } from '../ui/MediaUploader';
 
@@ -152,11 +160,9 @@ interface StudentFormDrawerProps {
   onPhotoUploaded: (item?: MediaUploadItem) => void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3] disabled:text-[#555B6A]';
-const INPUT_ERROR_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#C9212B] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#971923] focus:outline-none disabled:bg-[#F7F6F3]';
-const LABEL_CLASS = 'block text-[12px] font-semibold text-[#555B6A]';
+const INPUT_CLASS = FORM_INPUT_CLASS;
+const INPUT_ERROR_CLASS = FORM_INPUT_ERROR_CLASS;
+const LABEL_CLASS = FORM_LABEL_CLASS;
 
 export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
   open,
@@ -640,19 +646,19 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
         {!isEdit && potentialDuplicates.length > 0 && (
           <div
             role="status"
-            className="rounded-lg border border-[#E9D2A6] bg-[#FFFBF2] px-3.5 py-3 text-[12px] text-[#7A4B0B]"
+            className="rounded-md border border-[#E8CFA4] bg-[#FDF6EB] px-4 py-3 text-[12.5px] text-[#7A4309]"
           >
-            <div className="flex items-start gap-2">
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B46312]" />
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#A55A10]" />
               <div className="min-w-0 space-y-1">
-                <p className="font-semibold text-[#7A4B0B]">
+                <p className="font-semibold text-[#7A4309]">
                   Possible duplicate found in currently loaded roster
                 </p>
-                <ul className="list-disc space-y-0.5 pl-4 text-[#6B4410]">
+                <ul className="list-disc space-y-0.5 pl-4 text-[#7A4309]">
                   {potentialDuplicates.slice(0, 3).map((match) => (
                     <li key={match.id}>
                       <span className="font-semibold">{match.name}</span> ·{' '}
-                      <span className="tabular-nums">{match.memberId}</span> ·{' '}
+                      <span className="font-mono-tabular">{match.memberId}</span> ·{' '}
                       {match.dojoName} ({match.status ?? 'active'})
                     </li>
                   ))}
@@ -669,8 +675,8 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
           noValidate
         >
           {/* Section 1: Karateka Identity & Photo */}
-          <fieldset className="space-y-3.5" disabled={submitting || !canWrite}>
-            <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+          <fieldset className="space-y-4" disabled={submitting || !canWrite}>
+            <legend className={FORM_SECTION_HEADING_CLASS}>
               Karateka Identity &amp; Photo
             </legend>
 
@@ -704,24 +710,24 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                 }}
               />
             ) : (
-              <div className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3.5 py-3 text-[12px] text-[#555B6A] space-y-2">
-                <div className="flex items-start gap-2">
-                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#555B6A]" />
+              <div className="rounded-md border border-[#EDE8DE] bg-[#FAF8F4] px-4 py-3.5 text-[12.5px] leading-relaxed text-[#534F49] space-y-2.5">
+                <div className="flex items-start gap-2.5">
+                  <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#534F49]" />
                   <p>
-                    <span className="font-semibold text-[#20232B]">
+                    <span className="font-semibold text-[#171614]">
                       Student Portrait:
                     </span>{' '}
                     Photo upload unlocks immediately after registration completes
                     to preserve idempotent retry safety.
                   </p>
                 </div>
-                <label className="inline-flex items-center gap-2 pl-6 text-[12px] font-medium text-[#20232B] cursor-pointer">
+                <label className="inline-flex items-center gap-2 pl-6.5 text-[12.5px] font-medium text-[#171614] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={continueToPhoto}
                     onChange={(e) => setContinueToPhoto(e.target.checked)}
                     disabled={submitting || !canWrite}
-                    className="h-3.5 w-3.5 rounded border-[#D6D3CC] accent-[#C9212B]"
+                    className="h-4 w-4 rounded border-[#CFC7B8] accent-[#B92922]"
                   />
                   <span>
                     Open profile immediately after registration to upload photo
@@ -730,11 +736,11 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Control 2: Student Full Name * */}
               <div className="sm:col-span-2">
                 <label htmlFor="student-fullName" className={LABEL_CLASS}>
-                  Student Full Name <span className="text-[#C9212B]">*</span>
+                  Student Full Name <span className="text-[#B92922]">*</span>
                 </label>
                 <input
                   id="student-fullName"
@@ -750,7 +756,7 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                   }
                 />
                 {fieldErrors.fullName && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.fullName}
                   </p>
                 )}
@@ -759,7 +765,7 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
               {/* Control 3: Date of Birth * */}
               <div>
                 <label htmlFor="student-dob" className={LABEL_CLASS}>
-                  Date of Birth <span className="text-[#C9212B]">*</span>
+                  Date of Birth <span className="text-[#B92922]">*</span>
                 </label>
                 <input
                   id="student-dob"
@@ -775,18 +781,18 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                   }}
                   className={`${
                     fieldErrors.dateOfBirth ? INPUT_ERROR_CLASS : INPUT_CLASS
-                  } tabular-nums`}
+                  } font-mono-tabular`}
                 />
                 {values.dateOfBirth.trim() && !dobInputIso && (
-                  <p className="mt-1 text-[11.5px] text-[#7B8190]">
+                  <p className="mt-1 text-[12px] text-[#787268]">
                     Existing DOB preserved:{' '}
-                    <span className="font-medium text-[#20232B]">
+                    <span className="font-medium text-[#171614]">
                       {values.dateOfBirth}
                     </span>
                   </p>
                 )}
                 {fieldErrors.dateOfBirth && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.dateOfBirth}
                   </p>
                 )}
@@ -809,7 +815,7 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                         '—'
                       : 'Assigned automatically on save'
                   }
-                  className={`${INPUT_CLASS} font-mono tabular-nums`}
+                  className={`${INPUT_CLASS} font-mono-tabular`}
                 />
               </div>
 
@@ -824,7 +830,7 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                   disabled
                   readOnly
                   value={displayedAgeText}
-                  className={`${INPUT_CLASS} tabular-nums`}
+                  className={`${INPUT_CLASS} font-mono-tabular`}
                 />
               </div>
 
@@ -838,7 +844,7 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                     <button
                       type="button"
                       onClick={() => updateField('admissionDate', '')}
-                      className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#7B8190] hover:text-[#20232B] cursor-pointer"
+                      className="inline-flex items-center gap-0.5 text-[11.5px] font-semibold text-[#787268] hover:text-[#171614] cursor-pointer"
                     >
                       <X className="h-3 w-3" />
                       <span>Clear</span>
@@ -855,12 +861,12 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                       : '';
                     updateField('admissionDate', nextAndroid);
                   }}
-                  className={`${INPUT_CLASS} tabular-nums`}
+                  className={`${INPUT_CLASS} font-mono-tabular`}
                 />
                 {values.admissionDate.trim() && !admissionInputIso && (
-                  <p className="mt-1 text-[11.5px] text-[#7B8190]">
+                  <p className="mt-1 text-[12px] text-[#787268]">
                     Existing date preserved:{' '}
-                    <span className="font-medium text-[#20232B]">
+                    <span className="font-medium text-[#171614]">
                       {values.admissionDate}
                     </span>
                   </p>
@@ -871,7 +877,7 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
               <div className="sm:col-span-2">
                 <span className={LABEL_CLASS}>Gender:</span>
                 <div
-                  className="mt-1.5 flex flex-wrap gap-2"
+                  className="mt-2 flex flex-wrap gap-2"
                   role="radiogroup"
                   aria-label="Gender"
                 >
@@ -884,10 +890,8 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                         role="radio"
                         aria-checked={selected}
                         onClick={() => updateField('gender', option)}
-                        className={`rounded-lg border px-3 py-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
-                          selected
-                            ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
-                            : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B]'
+                        className={`rounded-md border px-3.5 py-2 text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                          selected ? FORM_CHIP_ACTIVE_CLASS : FORM_CHIP_IDLE_CLASS
                         }`}
                       >
                         {option}
@@ -901,7 +905,7 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
               <div className="sm:col-span-2">
                 <span className={LABEL_CLASS}>Current Belt Rank:</span>
                 <div
-                  className="mt-1.5 flex flex-wrap gap-2"
+                  className="mt-2 flex flex-wrap gap-2"
                   role="radiogroup"
                   aria-label="Current Belt Rank"
                 >
@@ -914,10 +918,8 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                         role="radio"
                         aria-checked={selected}
                         onClick={() => updateField('currentBelt', belt)}
-                        className={`rounded-lg border px-3 py-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
-                          selected
-                            ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
-                            : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B]'
+                        className={`rounded-md border px-3.5 py-2 text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                          selected ? FORM_CHIP_ACTIVE_CLASS : FORM_CHIP_IDLE_CLASS
                         }`}
                       >
                         {belt}
@@ -931,14 +933,14 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
 
           {/* Section 2: Parent / Guardian & Emergency */}
           <fieldset
-            className="space-y-3.5 border-t border-[#EFECE6] pt-5"
+            className="space-y-4 border-t border-[#EDE8DE] pt-6"
             disabled={submitting || !canWrite}
           >
-            <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+            <legend className={FORM_SECTION_HEADING_CLASS}>
               Parent / Guardian &amp; Emergency
             </legend>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Control 9: Parent / Guardian Full Name */}
               <div className="sm:col-span-2">
                 <label htmlFor="student-guardianName" className={LABEL_CLASS}>
@@ -959,7 +961,7 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
               {/* Control 10: Mobile (+91...) * */}
               <div>
                 <label htmlFor="student-guardianMobile" className={LABEL_CLASS}>
-                  Mobile (+91...) <span className="text-[#C9212B]">*</span>
+                  Mobile (+91...) <span className="text-[#B92922]">*</span>
                 </label>
                 <input
                   id="student-guardianMobile"
@@ -976,10 +978,10 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                     fieldErrors.parentGuardianMobile
                       ? INPUT_ERROR_CLASS
                       : INPUT_CLASS
-                  } tabular-nums`}
+                  } font-mono-tabular`}
                 />
                 {fieldErrors.parentGuardianMobile && (
-                  <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                  <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                     {fieldErrors.parentGuardianMobile}
                   </p>
                 )}
@@ -1004,14 +1006,14 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
 
           {/* Section 3: Branch & Tuition Enrollment */}
           <fieldset
-            className="space-y-3.5 border-t border-[#EFECE6] pt-5"
+            className="space-y-4 border-t border-[#EDE8DE] pt-6"
             disabled={submitting || !canWrite}
           >
-            <legend className="text-[12.5px] font-bold uppercase tracking-[0.04em] text-[#20232B]">
+            <legend className={FORM_SECTION_HEADING_CLASS}>
               Branch &amp; Tuition Enrollment
             </legend>
 
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Control 12: Assigned Dojo Branch (ONLY when > 1 Dojo) */}
               {showDojoSelector && (
                 <div className="sm:col-span-2">
@@ -1035,12 +1037,12 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                     ))}
                   </select>
                   {fieldErrors.dojoId && (
-                    <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+                    <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                       {fieldErrors.dojoId}
                     </p>
                   )}
                   {isDojoChangedInEdit && (
-                    <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#555B6A]">
+                    <p className="mt-1.5 text-[12px] leading-relaxed text-[#534F49]">
                       Changing dojo branch applies to future sessions and fee
                       previews. Historical payments, attendance records, and belt
                       promotions remain untouched.
@@ -1053,7 +1055,7 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
               <div className="sm:col-span-2">
                 <span className={LABEL_CLASS}>Training Mode:</span>
                 <div
-                  className="mt-1.5 flex flex-wrap gap-2"
+                  className="mt-2 flex flex-wrap gap-2"
                   role="radiogroup"
                   aria-label="Training Mode"
                 >
@@ -1066,10 +1068,8 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                         role="radio"
                         aria-checked={selected}
                         onClick={() => updateField('trainingMode', item.value)}
-                        className={`rounded-lg border px-3 py-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
-                          selected
-                            ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
-                            : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B]'
+                        className={`rounded-md border px-3.5 py-2 text-[13px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                          selected ? FORM_CHIP_ACTIVE_CLASS : FORM_CHIP_IDLE_CLASS
                         }`}
                       >
                         {item.label}
@@ -1094,7 +1094,7 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                   className={INPUT_CLASS}
                 />
                 {isFeePlanChangedInEdit && (
-                  <p className="mt-1.5 text-[11.5px] text-[#555B6A]">
+                  <p className="mt-1.5 text-[12px] text-[#534F49]">
                     Previously recorded fee payments remain unchanged.
                   </p>
                 )}
@@ -1117,7 +1117,7 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
 
               {/* Control 16: Quick tuition plan chips */}
               <div
-                className="sm:col-span-2 flex flex-wrap gap-1.5"
+                className="sm:col-span-2 flex flex-wrap gap-2"
                 role="group"
                 aria-label="Quick tuition plan selections"
               >
@@ -1129,10 +1129,8 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                       type="button"
                       aria-pressed={selected}
                       onClick={() => updateField('feePlan', plan)}
-                      className={`rounded-md border px-2.5 py-1 text-[11.5px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
-                        selected
-                          ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
-                          : 'border-[#E7E5E0] bg-[#FBFBF9] text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B]'
+                      className={`rounded-md border px-3 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                        selected ? FORM_CHIP_ACTIVE_CLASS : FORM_CHIP_IDLE_CLASS
                       }`}
                     >
                       {plan}

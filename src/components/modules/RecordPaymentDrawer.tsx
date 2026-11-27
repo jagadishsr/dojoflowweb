@@ -20,6 +20,13 @@ import {
   ANDROID_PAYMENT_METHODS,
   mapStudentFeePlanToPaymentPeriod,
 } from '../../utils/validation';
+import {
+  FORM_CHIP_ACTIVE_CLASS,
+  FORM_CHIP_IDLE_CLASS,
+  FORM_INPUT_CLASS,
+  FORM_INPUT_ERROR_CLASS,
+  FORM_LABEL_CLASS,
+} from '../../theme/tokens';
 import { FormDrawer } from '../ui/FormDrawer';
 
 /**
@@ -60,11 +67,9 @@ interface RecordPaymentDrawerProps {
   onSaved: (message: string) => void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const INPUT_ERROR_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#C9212B] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#971923] focus:outline-none disabled:bg-[#F7F6F3]';
-const LABEL_CLASS = 'block text-[12px] font-semibold text-[#555B6A]';
+const INPUT_CLASS = FORM_INPUT_CLASS;
+const INPUT_ERROR_CLASS = FORM_INPUT_ERROR_CLASS;
+const LABEL_CLASS = FORM_LABEL_CLASS;
 
 export const RecordPaymentDrawer: React.FC<RecordPaymentDrawerProps> = ({
   open,
@@ -275,7 +280,7 @@ export const RecordPaymentDrawer: React.FC<RecordPaymentDrawerProps> = ({
           {/* 2. Amount ({currencySymbol}) * */}
           <div>
             <label htmlFor="pay-amount" className={LABEL_CLASS}>
-              Amount ({currencySym}) <span className="text-[#C9212B]">*</span>
+              Amount ({currencySym}) <span className="text-[#B92922]">*</span>
             </label>
             <input
               id="pay-amount"
@@ -293,10 +298,10 @@ export const RecordPaymentDrawer: React.FC<RecordPaymentDrawerProps> = ({
               }}
               className={`${
                 amountError ? INPUT_ERROR_CLASS : INPUT_CLASS
-              } tabular-nums`}
+              } font-mono-tabular`}
             />
             {amountError && (
-              <p className="mt-1 text-[11.5px] font-medium text-[#C9212B]">
+              <p className="mt-1 text-[12px] font-medium text-[#B92922]">
                 {amountError}
               </p>
             )}
@@ -306,7 +311,7 @@ export const RecordPaymentDrawer: React.FC<RecordPaymentDrawerProps> = ({
           <div>
             <span className={LABEL_CLASS}>Payment Method</span>
             <div
-              className="mt-1.5 flex flex-wrap gap-2"
+              className="mt-2 flex flex-wrap gap-2"
               role="radiogroup"
               aria-label="Payment Method"
             >
@@ -319,10 +324,8 @@ export const RecordPaymentDrawer: React.FC<RecordPaymentDrawerProps> = ({
                     role="radio"
                     aria-checked={selected}
                     onClick={() => setPaymentMethod(method)}
-                    className={`rounded-lg border px-3 py-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer ${
-                      selected
-                        ? 'border-[#C9212B] bg-[#FDF2F3] text-[#971923]'
-                        : 'border-[#E7E5E0] bg-[#FFFFFF] text-[#555B6A] hover:border-[#20232B] hover:text-[#20232B]'
+                    className={`rounded-md border px-3.5 py-2 text-[13px] font-semibold transition-colors cursor-pointer ${
+                      selected ? FORM_CHIP_ACTIVE_CLASS : FORM_CHIP_IDLE_CLASS
                     }`}
                   >
                     {method}
@@ -335,7 +338,7 @@ export const RecordPaymentDrawer: React.FC<RecordPaymentDrawerProps> = ({
           {/* 4. Payment Date * */}
           <div>
             <label htmlFor="pay-date" className={LABEL_CLASS}>
-              Payment Date <span className="text-[#C9212B]">*</span>
+              Payment Date <span className="text-[#B92922]">*</span>
             </label>
             <input
               id="pay-date"
@@ -346,7 +349,7 @@ export const RecordPaymentDrawer: React.FC<RecordPaymentDrawerProps> = ({
                   e.target.value ? inputIsoToAndroidDate(e.target.value) : '',
                 )
               }
-              className={`${INPUT_CLASS} tabular-nums`}
+              className={`${INPUT_CLASS} font-mono-tabular`}
             />
           </div>
 
@@ -361,7 +364,7 @@ export const RecordPaymentDrawer: React.FC<RecordPaymentDrawerProps> = ({
               maxLength={100}
               value={receiptNumber}
               onChange={(e) => setReceiptNumber(e.target.value)}
-              className={`${INPUT_CLASS} font-mono tabular-nums`}
+              className={`${INPUT_CLASS} font-mono-tabular`}
             />
           </div>
 

@@ -7,6 +7,7 @@ import { DojoFlowDataService } from '../../services/types';
 import { UpdateOrganizationRequest } from '../../types/api';
 import { Organisation } from '../../types/viewModels';
 import { WHATSAPP_TEMPLATE_FALLBACKS } from '../../utils/validation';
+import { FORM_INPUT_CLASS, FORM_LABEL_CLASS } from '../../theme/tokens';
 import { FormDrawer } from '../ui/FormDrawer';
 
 /**
@@ -75,9 +76,8 @@ interface WhatsAppTemplateDrawerProps {
   onSaved: (message: string) => void;
 }
 
-const INPUT_CLASS =
-  'mt-1 h-9 w-full rounded-lg border border-[#E7E5E0] bg-[#FFFFFF] px-3 text-[13px] text-[#20232B] placeholder:text-[#9CA2B0] focus:border-[#20232B] focus:outline-none disabled:bg-[#F7F6F3]';
-const LABEL_CLASS = 'block text-[12px] font-semibold text-[#555B6A]';
+const INPUT_CLASS = FORM_INPUT_CLASS;
+const LABEL_CLASS = FORM_LABEL_CLASS;
 
 export const WhatsAppTemplateDrawer: React.FC<WhatsAppTemplateDrawerProps> = ({
   open,

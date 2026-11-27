@@ -12,6 +12,10 @@ interface SegmentedControlProps<T extends string> {
   ariaLabel: string;
 }
 
+/**
+ * Architectural segmented filter control.
+ * Warm washi trough with crisp ivory active tab and Sumi ink focus.
+ */
 export function SegmentedControl<T extends string>({
   options,
   value,
@@ -22,7 +26,7 @@ export function SegmentedControl<T extends string>({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="inline-flex items-center rounded-lg border border-[#E7E5E0] bg-[#F7F6F3] p-0.5"
+      className="inline-flex items-center rounded-md border border-[#E6E0D5] bg-[#F4F1EA] p-1"
     >
       {options.map((option) => {
         const isActive = option.value === value;
@@ -33,10 +37,10 @@ export function SegmentedControl<T extends string>({
             role="tab"
             aria-selected={isActive}
             onClick={() => onChange(option.value)}
-            className={`whitespace-nowrap shrink-0 rounded-md px-3 py-1.5 text-[12px] font-semibold transition-colors cursor-pointer ${
+            className={`whitespace-nowrap shrink-0 rounded-[4px] px-3 py-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer ${
               isActive
-                ? 'bg-[#FFFFFF] text-[#20232B] shadow-[0_1px_2px_rgba(32,35,43,0.06)]'
-                : 'text-[#555B6A] hover:text-[#20232B]'
+                ? 'bg-[#FFFFFF] text-[#171614] shadow-[0_1px_2px_rgba(23,22,20,0.08)]'
+                : 'text-[#534F49] hover:text-[#171614]'
             }`}
           >
             {option.label}
