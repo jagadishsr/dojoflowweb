@@ -4,7 +4,7 @@ import {
   MutationErrorState,
 } from '../../hooks/useIdempotentSubmit';
 import { DojoFlowDataService } from '../../services/types';
-import { UpdateOrganizationRequest } from '../../types/api';
+import { MediaUploadItem, UpdateOrganizationRequest } from '../../types/api';
 import { Organisation } from '../../types/viewModels';
 import {
   BACKEND_MAX_LENGTHS,
@@ -85,7 +85,7 @@ interface OrganisationSettingsDrawerProps {
   mediaVersion: number;
   onClose: () => void;
   onSaved: (message: string) => void;
-  onLogoUploaded: () => void;
+  onLogoUploaded: (item?: MediaUploadItem) => void;
 }
 
 const INPUT_CLASS =
@@ -122,6 +122,11 @@ export const OrganisationSettingsDrawer: React.FC<
   const [fieldErrors, setFieldErrors] = useState<OrgFieldErrors>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<MutationErrorState | null>(null);
+  const [logoUploadedInSession, setLogoUploadedInSession] = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [uploadedLogoUrl, setUploadedLogoUrl] = useState<string | undefined>(
+    undefined,
+  );
 
   // Initialize form state ONLY when opening the drawer or switching to a
   // different organisation — never overwrite unsaved edits when a logo upload
@@ -137,6 +142,9 @@ export const OrganisationSettingsDrawer: React.FC<
       setFieldErrors({});
       setError(null);
       setSubmitting(false);
+      setLogoUploadedInSession(false);
+      setLogoUploading(false);
+      setUploadedLogoUrl(undefined);
       loadedOrgIdRef.current = orgId;
     }
 
@@ -269,11 +277,16 @@ export const OrganisationSettingsDrawer: React.FC<
       title="Edit Organisation"
       subtitle="Updates synchronise directly with DojoFLOW Android and web records."
       submitting={submitting}
+      busy={logoUploading}
       error={error}
       submitLabel="Save Organisation"
-      submitDisabled={!canWrite || !hasChanges}
+      submitDisabled={!canWrite || logoUploading || !hasChanges}
+      footerNotice={logoUploadedInSession ? 'Logo saved' : null}
+      primaryDoneAction={logoUploadedInSession && !hasChanges}
       formId="org-settings-form"
-      onClose={onClose}
+      onClose={() => {
+        if (!submitting && !logoUploading) onClose();
+      }}
     >
       <div className="space-y-6">
         {/* Control 1: Organisation Logo */}
@@ -282,13 +295,18 @@ export const OrganisationSettingsDrawer: React.FC<
           orgId={orgId}
           kind="organizationLogo"
           resourceId={orgId}
-          currentMediaUrl={organisation.logoUrl}
+          currentMediaUrl={uploadedLogoUrl ?? organisation.logoUrl}
           fallbackText={organisation.shortName || organisation.name}
           label="Organisation Logo"
           mediaLabel="Logo"
           disabled={!canWrite || submitting}
           refreshKey={mediaVersion}
-          onUploaded={() => onLogoUploaded()}
+          onUploadingChange={setLogoUploading}
+          onUploaded={(item) => {
+            setUploadedLogoUrl(item.mediaUrl);
+            setLogoUploadedInSession(true);
+            onLogoUploaded(item);
+          }}
         />
 
         <form

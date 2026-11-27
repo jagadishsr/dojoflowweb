@@ -2719,7 +2719,14 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               await onDataMutated?.();
               showSuccessToast(message);
             }}
-            onLogoUploaded={async () => {
+            onLogoUploaded={async (item) => {
+              if (item?.mediaUrl) {
+                setDojoDrawer((prev) =>
+                  prev.dojo
+                    ? { ...prev, dojo: { ...prev.dojo, logoUrl: item.mediaUrl } }
+                    : prev,
+                );
+              }
               await onDataMutated?.({ mediaChanged: true });
               showSuccessToast('Dojo logo updated.');
             }}
@@ -2797,7 +2804,17 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
                 });
               }
             }}
-            onPhotoUploaded={async () => {
+            onPhotoUploaded={async (item) => {
+              if (item?.mediaUrl) {
+                setStudentDrawer((prev) =>
+                  prev.student
+                    ? {
+                        ...prev,
+                        student: { ...prev.student, photoUrl: item.mediaUrl },
+                      }
+                    : prev,
+                );
+              }
               await onDataMutated?.({ mediaChanged: true });
               moduleState.retry();
               showSuccessToast('Student photo updated.');
@@ -2845,7 +2862,20 @@ export const ModuleScreen: React.FC<ModuleScreenProps> = ({
               });
             }
           }}
-          onPosterUploaded={async () => {
+          onPosterUploaded={async (item) => {
+            if (item?.mediaUrl) {
+              setTournamentDrawer((prev) =>
+                prev.tournament
+                  ? {
+                      ...prev,
+                      tournament: {
+                        ...prev.tournament,
+                        posterUrl: item.mediaUrl,
+                      },
+                    }
+                  : prev,
+              );
+            }
             await onDataMutated?.({ mediaChanged: true });
             moduleState.retry();
             showSuccessToast('Tournament poster updated.');

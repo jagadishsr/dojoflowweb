@@ -1060,6 +1060,13 @@ export function createHttpsApiServiceProvider(
      * Loads resource images strictly through the authenticated HTTPS Management API
      * media proxy (`/v1/organizations/:orgId/media/:kind/:resourceId`).
      * Never sends Firebase ID tokens to external origins or direct Storage URLs.
+     *
+     * Diagnostics contract:
+     * - Empty path -> returns `null` (genuinely no image).
+     * - Non-empty invalid / non-proxy path -> throws sanitized `INVALID_MEDIA_URL`
+     *   without exposing raw URLs or download tokens.
+     * - HTTP 401/403/404/MEDIA_UNAVAILABLE/5xx -> propagates `DojoFlowApiError`
+     *   so UI distinguishes missing photos from failed image retrieval.
      */
     async fetchMediaBlob(
       mediaUrlOrPath: string,
@@ -1076,7 +1083,13 @@ export function createHttpsApiServiceProvider(
         if (base && trimmed.startsWith(`${base}/v1/`)) {
           relativePath = trimmed.slice(base.length);
         } else {
-          return null;
+          throw new DojoFlowApiError({
+            status: 400,
+            code: 'INVALID_MEDIA_URL',
+            message:
+              'Image reference is not a valid authenticated Management API proxy path.',
+            retryable: false,
+          });
         }
       }
 
@@ -1086,22 +1099,16 @@ export function createHttpsApiServiceProvider(
           relativePath,
         )
       ) {
-        return null;
+        throw new DojoFlowApiError({
+          status: 400,
+          code: 'INVALID_MEDIA_URL',
+          message:
+            'Image path format is invalid for the authenticated Management API media proxy.',
+          retryable: false,
+        });
       }
 
-      try {
-        return await httpClient.getBinary(relativePath, { signal });
-      } catch (err) {
-        if (
-          err instanceof DojoFlowApiError &&
-          (err.status === 404 ||
-            err.code === 'MEDIA_UNAVAILABLE' ||
-            err.code === 'NOT_FOUND')
-        ) {
-          return null;
-        }
-        throw err;
-      }
+      return httpClient.getBinary(relativePath, { signal });
     },
 
     async updateOrganisation(

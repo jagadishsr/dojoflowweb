@@ -6,7 +6,11 @@ import {
   useIdempotentSubmit,
 } from '../../hooks/useIdempotentSubmit';
 import { DojoFlowDataService } from '../../services/types';
-import { CreateStudentRequest, UpdateStudentRequest } from '../../types/api';
+import {
+  CreateStudentRequest,
+  MediaUploadItem,
+  UpdateStudentRequest,
+} from '../../types/api';
 import { Dojo, StudentRecord } from '../../types/viewModels';
 import {
   dateStringToInputIso,
@@ -145,7 +149,7 @@ interface StudentFormDrawerProps {
     message: string,
     options?: { detail?: string; openEditStudent?: StudentRecord },
   ) => void;
-  onPhotoUploaded: () => void;
+  onPhotoUploaded: (item?: MediaUploadItem) => void;
 }
 
 const INPUT_CLASS =
@@ -178,12 +182,16 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
   const wasOpenRef = useRef<boolean>(false);
   const loadedSessionKeyRef = useRef<string>(sessionKey);
   const userEditedInSessionRef = useRef<boolean>(false);
+  const uploadedMediaUrlRef = useRef<string | null>(null);
 
   const [detailStudent, setDetailStudent] = useState<StudentRecord | null>(
     isEdit ? student : null,
   );
   const [loadingDetail, setLoadingDetail] = useState<boolean>(false);
   const [continueToPhoto, setContinueToPhoto] = useState<boolean>(false);
+  const [photoUploadedInSession, setPhotoUploadedInSession] =
+    useState<boolean>(false);
+  const [photoUploading, setPhotoUploading] = useState<boolean>(false);
 
   const [baselineValues, setBaselineValues] = useState<StudentFormValues>(() =>
     buildInitialStudentValues(isEdit ? student : null, defaultDojoId),
@@ -212,6 +220,7 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
         defaultDojoId,
       );
       userEditedInSessionRef.current = false;
+      uploadedMediaUrlRef.current = null;
       setDetailStudent(targetStudent);
       setBaselineValues(freshBaseline);
       setBaselineAge(targetStudent?.rawProfile?.age);
@@ -220,6 +229,8 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
       setPatchError(null);
       setPatchSubmitting(false);
       setContinueToPhoto(false);
+      setPhotoUploadedInSession(false);
+      setPhotoUploading(false);
       createSubmit.reset();
       loadedSessionKeyRef.current = sessionKey;
     }
@@ -248,11 +259,17 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
       .getStudent(orgId, student.id, controller.signal)
       .then((fresh) => {
         if (controller.signal.aborted) return;
-        setDetailStudent(fresh);
+        const syncedFresh = uploadedMediaUrlRef.current
+          ? { ...fresh, photoUrl: uploadedMediaUrlRef.current }
+          : fresh;
+        setDetailStudent(syncedFresh);
         if (!userEditedInSessionRef.current) {
-          const freshBaseline = buildInitialStudentValues(fresh, defaultDojoId);
+          const freshBaseline = buildInitialStudentValues(
+            syncedFresh,
+            defaultDojoId,
+          );
           setBaselineValues(freshBaseline);
-          setBaselineAge(fresh.rawProfile?.age);
+          setBaselineAge(syncedFresh.rawProfile?.age);
           setValues(freshBaseline);
         }
       })
@@ -563,7 +580,24 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
       onSaved(`Student "${updated.name}" updated.`);
       onClose();
     } catch (err: unknown) {
-      setPatchError(formatMutationError(err));
+      const formatted = formatMutationError(err);
+      if (formatted.code === 'PHOTO_TRANSFER_REQUIRED') {
+        setFieldErrors((prev) => ({
+          ...prev,
+          dojoId:
+            'Existing student photo is linked to the previous dojo branch. Resolve the photo before transferring branches.',
+        }));
+        setPatchError({
+          code: 'PHOTO_TRANSFER_REQUIRED',
+          status: formatted.status ?? 409,
+          requestId: formatted.requestId,
+          retryable: false,
+          message:
+            'Cannot transfer this student to another dojo branch while an existing student photo is linked to the previous branch. Resolve the existing student photo before retrying the dojo transfer. Your other form edits have been preserved.',
+        });
+      } else {
+        setPatchError(formatted);
+      }
     } finally {
       setPatchSubmitting(false);
     }
@@ -572,6 +606,11 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
   const dobInputIso = dateStringToInputIso(values.dateOfBirth);
   const admissionInputIso = dateStringToInputIso(values.admissionDate);
   const todayIso = dateStringToInputIso(formatDateDDMMYYYY(new Date()));
+
+  const handleDrawerClose = () => {
+    if (submitting || photoUploading) return;
+    onClose();
+  };
 
   return (
     <FormDrawer
@@ -583,11 +622,18 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
           : 'Creates a student record with automatic server-side Student ID generation.'
       }
       submitting={submitting}
+      busy={photoUploading}
       error={activeError}
       submitLabel={isEdit ? 'Save Karateka Profile' : 'Register Karateka'}
-      submitDisabled={!canWrite || (isEdit && !editDiffState.hasChanges)}
+      submitDisabled={
+        !canWrite || photoUploading || (isEdit && !editDiffState.hasChanges)
+      }
+      footerNotice={isEdit && photoUploadedInSession ? 'Photo saved' : null}
+      primaryDoneAction={
+        isEdit && photoUploadedInSession && !editDiffState.hasChanges
+      }
       formId="student-form"
-      onClose={onClose}
+      onClose={handleDrawerClose}
     >
       <div className="space-y-6">
         {/* Non-blocking Duplicate Advisory Warning (Create Mode — Loaded Roster Only) */}
@@ -643,7 +689,19 @@ export const StudentFormDrawer: React.FC<StudentFormDrawerProps> = ({
                 helperText="JPEG, PNG, or WebP up to 5 MB. Uploaded via authenticated Management API."
                 disabled={!canWrite || submitting}
                 refreshKey={mediaVersion}
-                onUploaded={() => onPhotoUploaded()}
+                onUploadingChange={setPhotoUploading}
+                onUploaded={(item) => {
+                  uploadedMediaUrlRef.current = item.mediaUrl;
+                  setPhotoUploadedInSession(true);
+                  setDetailStudent((prev) =>
+                    prev
+                      ? { ...prev, photoUrl: item.mediaUrl }
+                      : activeStudent
+                        ? { ...activeStudent, photoUrl: item.mediaUrl }
+                        : prev,
+                  );
+                  onPhotoUploaded(item);
+                }}
               />
             ) : (
               <div className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3.5 py-3 text-[12px] text-[#555B6A] space-y-2">

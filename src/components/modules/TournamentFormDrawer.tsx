@@ -8,6 +8,7 @@ import {
 import { DojoFlowDataService } from '../../services/types';
 import {
   CreateTournamentRequest,
+  MediaUploadItem,
   UpdateTournamentRequest,
 } from '../../types/api';
 import { GradingOrTournamentEvent } from '../../types/viewModels';
@@ -99,7 +100,7 @@ interface TournamentFormDrawerProps {
     message: string,
     options?: { openEditTournament?: GradingOrTournamentEvent },
   ) => void;
-  onPosterUploaded: () => void;
+  onPosterUploaded: (item?: MediaUploadItem) => void;
 }
 
 const INPUT_CLASS =
@@ -141,6 +142,11 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
   const [continueToPoster, setContinueToPoster] = useState(false);
   const [patchSubmitting, setPatchSubmitting] = useState(false);
   const [patchError, setPatchError] = useState<MutationErrorState | null>(null);
+  const [posterUploadedInSession, setPosterUploadedInSession] = useState(false);
+  const [posterUploading, setPosterUploading] = useState(false);
+  const [uploadedPosterUrl, setUploadedPosterUrl] = useState<
+    string | undefined
+  >(undefined);
 
   const createSubmit = useIdempotentSubmit('tournament');
 
@@ -158,6 +164,9 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
       setContinueToPoster(false);
       setPatchError(null);
       setPatchSubmitting(false);
+      setPosterUploadedInSession(false);
+      setPosterUploading(false);
+      setUploadedPosterUrl(undefined);
       createSubmit.reset();
       loadedSessionKeyRef.current = sessionKey;
     }
@@ -344,11 +353,20 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
             : 'Scope: Selected dojo branch event'
       }
       submitting={submitting}
+      busy={posterUploading}
       error={activeError}
       submitLabel={isEdit ? 'Save Championship Event' : 'Announce Tournament'}
-      submitDisabled={!canWrite || (isEdit && !editDiff.hasChanges)}
+      submitDisabled={
+        !canWrite || posterUploading || (isEdit && !editDiff.hasChanges)
+      }
+      footerNotice={isEdit && posterUploadedInSession ? 'Poster saved' : null}
+      primaryDoneAction={
+        isEdit && posterUploadedInSession && !editDiff.hasChanges
+      }
       formId="tournament-form"
-      onClose={onClose}
+      onClose={() => {
+        if (!submitting && !posterUploading) onClose();
+      }}
     >
       <div className="space-y-6">
         {/* Control 1: Poster image */}
@@ -359,14 +377,19 @@ export const TournamentFormDrawer: React.FC<TournamentFormDrawerProps> = ({
             kind={posterKind}
             resourceId={tournament.id}
             dojoId={eventDojoId || undefined}
-            currentMediaUrl={tournament.posterUrl}
+            currentMediaUrl={uploadedPosterUrl ?? tournament.posterUrl}
             fallbackText={tournament.monthShort}
             label="Poster Image"
             mediaLabel="Poster"
             helperText="JPEG, PNG, or WebP up to 5 MB. Uploaded via authenticated Management API."
             disabled={!canWrite || submitting}
             refreshKey={mediaVersion}
-            onUploaded={() => onPosterUploaded()}
+            onUploadingChange={setPosterUploading}
+            onUploaded={(item) => {
+              setUploadedPosterUrl(item.mediaUrl);
+              setPosterUploadedInSession(true);
+              onPosterUploaded(item);
+            }}
           />
         ) : (
           <div className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3.5 py-3 text-[12px] text-[#555B6A] space-y-2">

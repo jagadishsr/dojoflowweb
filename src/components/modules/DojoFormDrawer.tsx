@@ -5,7 +5,11 @@ import {
   useIdempotentSubmit,
 } from '../../hooks/useIdempotentSubmit';
 import { DojoFlowDataService } from '../../services/types';
-import { CreateDojoRequest, UpdateDojoRequest } from '../../types/api';
+import {
+  CreateDojoRequest,
+  MediaUploadItem,
+  UpdateDojoRequest,
+} from '../../types/api';
 import { Dojo } from '../../types/viewModels';
 import {
   resolveAndroidDojoFeeOnCreate,
@@ -148,7 +152,7 @@ interface DojoFormDrawerProps {
   mediaVersion: number;
   onClose: () => void;
   onSaved: (message: string) => void;
-  onLogoUploaded: () => void;
+  onLogoUploaded: (item?: MediaUploadItem) => void;
 }
 
 const INPUT_CLASS =
@@ -191,6 +195,11 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
   const [fieldErrors, setFieldErrors] = useState<DojoFieldErrors>({});
   const [patchSubmitting, setPatchSubmitting] = useState(false);
   const [patchError, setPatchError] = useState<MutationErrorState | null>(null);
+  const [logoUploadedInSession, setLogoUploadedInSession] = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [uploadedLogoUrl, setUploadedLogoUrl] = useState<string | undefined>(
+    undefined,
+  );
 
   const createSubmit = useIdempotentSubmit('dojo');
 
@@ -213,6 +222,9 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
       setFieldErrors({});
       setPatchError(null);
       setPatchSubmitting(false);
+      setLogoUploadedInSession(false);
+      setLogoUploading(false);
+      setUploadedLogoUrl(undefined);
       createSubmit.reset();
       loadedSessionKeyRef.current = sessionKey;
     }
@@ -489,11 +501,20 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
           : 'Creates a new dojo branch with idempotent retry protection.'
       }
       submitting={submitting}
+      busy={logoUploading}
       error={activeError}
       submitLabel={isEdit ? 'Save Dojo Branch' : 'Establish Dojo Branch'}
-      submitDisabled={!canWrite || (isEdit && !editDiffState.hasChanges)}
+      submitDisabled={
+        !canWrite || logoUploading || (isEdit && !editDiffState.hasChanges)
+      }
+      footerNotice={isEdit && logoUploadedInSession ? 'Logo saved' : null}
+      primaryDoneAction={
+        isEdit && logoUploadedInSession && !editDiffState.hasChanges
+      }
       formId="dojo-form"
-      onClose={onClose}
+      onClose={() => {
+        if (!submitting && !logoUploading) onClose();
+      }}
     >
       <div className="space-y-6">
         {/* Section 1: Dojo Brand Logo */}
@@ -504,13 +525,18 @@ export const DojoFormDrawer: React.FC<DojoFormDrawerProps> = ({
             kind="dojoLogo"
             resourceId={dojo.id}
             dojoId={dojo.id}
-            currentMediaUrl={dojo.logoUrl}
+            currentMediaUrl={uploadedLogoUrl ?? dojo.logoUrl}
             fallbackText={dojo.name}
             label="Dojo Brand Logo"
             mediaLabel="Logo"
             disabled={!canWrite || submitting}
             refreshKey={mediaVersion}
-            onUploaded={() => onLogoUploaded()}
+            onUploadingChange={setLogoUploading}
+            onUploaded={(item) => {
+              setUploadedLogoUrl(item.mediaUrl);
+              setLogoUploadedInSession(true);
+              onLogoUploaded(item);
+            }}
           />
         ) : (
           <div className="rounded-lg border border-[#EFECE6] bg-[#FBFBF9] px-3.5 py-2.5 text-[12px] text-[#555B6A]">
