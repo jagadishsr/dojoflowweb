@@ -105,7 +105,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-4 border-b border-[#E6E0D5] bg-[#FAF8F4]/95 px-4 backdrop-blur-sm sm:px-7 lg:px-10">
-      {/* Left Zone: Mobile trigger + Organisation / Module Contextual Breadcrumb */}
+      {/* Left Zone: Mobile trigger + Semantic Contextual Breadcrumbs */}
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
@@ -116,19 +116,54 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <Menu className="h-5 w-5" />
         </button>
 
-        <div className="flex min-w-0 items-center gap-2.5">
-          <span className="font-display truncate text-[16px] font-bold tracking-[-0.015em] text-[#171614]">
-            {organisation.name}
-          </span>
-          <span
-            className="hidden text-[#C8B598] sm:inline"
-            aria-hidden="true"
-          >
-            /
-          </span>
-          <span className="hidden truncate text-[13.5px] font-medium text-[#534F49] sm:inline">
-            {activeModuleLabel}
-          </span>
+        <nav
+          aria-label="Breadcrumb"
+          className="flex min-w-0 items-center gap-2 text-[13.5px]"
+        >
+          <ol className="flex min-w-0 items-center gap-2">
+            <li className="min-w-0">
+              <button
+                type="button"
+                onClick={() => onNavigateModule('dashboard')}
+                className="font-display block max-w-[180px] truncate text-[16px] font-bold tracking-[-0.015em] text-[#171614] hover:text-[#B92922] transition-colors cursor-pointer sm:max-w-[260px]"
+              >
+                {organisation.name}
+              </button>
+            </li>
+            {selectedDojo && (
+              <>
+                <li
+                  className="hidden text-[#C8B598] md:inline"
+                  aria-hidden="true"
+                >
+                  /
+                </li>
+                <li className="hidden min-w-0 md:inline">
+                  <button
+                    type="button"
+                    onClick={() => toggleMenu('dojo')}
+                    className="max-w-[150px] truncate font-medium text-[#534F49] hover:text-[#171614] transition-colors cursor-pointer"
+                  >
+                    {selectedDojo.shortName || selectedDojo.name}
+                  </button>
+                </li>
+              </>
+            )}
+            <li
+              className="hidden text-[#C8B598] sm:inline"
+              aria-hidden="true"
+            >
+              /
+            </li>
+            <li className="hidden min-w-0 sm:inline">
+              <span
+                aria-current="page"
+                className="truncate font-semibold text-[#171614]"
+              >
+                {activeModuleLabel}
+              </span>
+            </li>
+          </ol>
           <span
             className="hidden text-[#C8B598] xl:inline"
             aria-hidden="true"
@@ -142,7 +177,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           >
             {dataMode === 'api' ? 'Live API' : 'Demo Preview'}
           </span>
-        </div>
+        </nav>
       </div>
 
       {/* Right Zone: Dojo Selector, Notifications, Administrator Profile */}

@@ -5,10 +5,7 @@ import {
   NavigationModuleId,
   Organisation,
 } from '../../types/domain';
-import {
-  formatCurrencyAmount,
-  formatIndianNumber,
-} from '../../utils/formatters';
+import { formatIndianNumber } from '../../utils/formatters';
 
 interface SummaryMetricsProps {
   metrics: DashboardSummaryMetrics;
@@ -17,19 +14,20 @@ interface SummaryMetricsProps {
 }
 
 /**
- * Architectural 4-column executive metric ledger.
- * Uses a single unified sheet with shoji hairline dividers rather than four
- * disconnected floating SaaS cards, anchored by oversized Shippori Mincho numerals.
+ * Architectural 4-column executive KPI ledger displaying the four core
+ * martial arts academy indicators: Students, Instructors, Active Classes,
+ * and Grading — anchored by large, bold Shippori Mincho tabular numerals.
  */
 export const SummaryMetrics: React.FC<SummaryMetricsProps> = ({
   metrics,
-  organisation,
   onNavigateModule,
 }) => {
-  const formatCurrency = (amount: number) =>
-    formatCurrencyAmount(amount, organisation.currencySymbol);
-
   const isLiveApi = Boolean(metrics.apiCounts);
+
+  const instructorsCount =
+    metrics.totalInstructors ?? metrics.apiCounts?.instructors ?? 0;
+  const activeClassesCount = metrics.classesToday;
+  const gradingCount = metrics.gradingCount ?? metrics.apiCounts?.grading ?? 0;
 
   const cards: Array<{
     id: string;
@@ -43,77 +41,79 @@ export const SummaryMetrics: React.FC<SummaryMetricsProps> = ({
     progressPercent?: number;
   }> = [
     {
-      id: 'karatekas',
-      label: 'Total Karatekas',
+      id: 'students',
+      label: 'Students',
       value: formatIndianNumber(metrics.totalKaratekas),
       metaPrimary: metrics.karatekasDeltaLabel,
       metaSecondary: isLiveApi
-        ? 'Organisation roster'
+        ? `${metrics.activeDojos} of ${metrics.totalDojos} active dojos`
         : `${metrics.activeKaratekaRate.toFixed(1)}% active roster`,
       tone: 'positive',
       targetModule: 'students',
+      progressPercent:
+        !isLiveApi && metrics.activeKaratekaRate > 0
+          ? metrics.activeKaratekaRate
+          : undefined,
     },
     {
-      id: 'dojos',
-      label: 'Active Dojos',
-      value: `${formatIndianNumber(metrics.activeDojos)}`,
-      secondaryValue: `/ ${formatIndianNumber(metrics.totalDojos)}`,
-      metaPrimary: `${metrics.activeDojos} of ${metrics.totalDojos} active`,
+      id: 'instructors',
+      label: 'Instructors',
+      value: formatIndianNumber(instructorsCount),
+      metaPrimary: `${metrics.activeDojos} operating ${
+        metrics.activeDojos === 1 ? 'branch' : 'branches'
+      }`,
       metaSecondary: isLiveApi
-        ? `${metrics.apiCounts?.tournaments ?? 0} tournaments`
+        ? 'Credentialed Sensei & Shihan'
         : `${metrics.totalMatAreas} training mats`,
       tone: 'indigo',
-      targetModule: 'dojos',
+      targetModule: 'instructors',
     },
     {
-      id: 'attendance',
-      label: "Today's Attendance",
-      value: `${formatIndianNumber(metrics.todayAttended)}`,
+      id: 'active-classes',
+      label: 'Active Classes',
+      value: formatIndianNumber(activeClassesCount),
       secondaryValue:
         metrics.todayExpected > 0
-          ? `/ ${formatIndianNumber(metrics.todayExpected)}`
+          ? `${metrics.todayAttendanceRate.toFixed(0)}% check-in`
           : undefined,
       metaPrimary:
         metrics.todayExpected > 0
-          ? `${metrics.todayAttendanceRate.toFixed(1)}% check-in rate`
+          ? `${formatIndianNumber(metrics.todayAttended)} / ${formatIndianNumber(
+              metrics.todayExpected,
+            )} attended`
           : isLiveApi
-            ? `${metrics.apiCounts?.attendance ?? 0} sessions recorded`
+            ? `${metrics.apiCounts?.attendance ?? 0} sessions logged`
             : 'No sessions recorded',
-      metaSecondary: isLiveApi
-        ? `${metrics.classesToday} schedules loaded`
-        : `${metrics.classesToday} classes today`,
+      metaSecondary: isLiveApi ? 'Scheduled batches' : 'Sessions today',
       tone: 'vermilion',
-      targetModule: 'attendance',
+      targetModule: 'schedules',
       progressPercent:
         metrics.todayExpected > 0 ? metrics.todayAttendanceRate : undefined,
     },
     {
-      id: 'fees',
-      label: 'Fee Collection',
-      value: formatCurrency(metrics.feeCollected),
-      metaPrimary:
-        metrics.feeExpected > 0
-          ? `${metrics.feeCollectionRate.toFixed(1)}% of ${formatCurrency(
-              metrics.feeExpected,
-            )}`
-          : 'Loaded receipts total',
-      metaSecondary: metrics.billingCycleLabel,
-      tone: 'positive',
-      targetModule: 'fees',
-      progressPercent:
-        metrics.feeExpected > 0 ? metrics.feeCollectionRate : undefined,
+      id: 'grading',
+      label: 'Grading',
+      value: formatIndianNumber(gradingCount),
+      metaPrimary: isLiveApi
+        ? `${metrics.apiCounts?.tournaments ?? 0} tournaments`
+        : 'Upcoming examinations',
+      metaSecondary: isLiveApi
+        ? 'Belt promotions recorded'
+        : 'Kyu & Dan panels',
+      tone: 'indigo',
+      targetModule: 'grading',
     },
   ];
 
   return (
-    <section aria-label="Key dojo administration metrics">
+    <section aria-label="Core academy statistics">
       <div className="grid grid-cols-1 divide-y divide-[#E6E0D5] overflow-hidden rounded-lg border border-[#E6E0D5] bg-[#FFFFFF] sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x">
         {cards.map((card, idx) => (
           <button
             key={card.id}
             type="button"
             onClick={() => onNavigateModule(card.targetModule)}
-            className={`group flex flex-col justify-between p-6 text-left transition-colors hover:bg-[#FAF8F4] cursor-pointer sm:p-7 ${
+            className={`group flex flex-col justify-between p-6 text-left transition-colors duration-150 hover:bg-[#FAF8F4] cursor-pointer sm:p-8 ${
               idx >= 2 ? 'sm:border-t sm:border-[#E6E0D5] xl:border-t-0' : ''
             } ${
               idx % 2 === 1
@@ -122,18 +122,18 @@ export const SummaryMetrics: React.FC<SummaryMetricsProps> = ({
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[13px] font-semibold text-[#534F49]">
+              <span className="text-[13.5px] font-semibold text-[#534F49]">
                 {card.label}
               </span>
-              <ArrowUpRight className="h-4 w-4 text-[#A49C90] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#B92922]" />
+              <ArrowUpRight className="h-4 w-4 text-[#A49C90] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#B92922]" />
             </div>
 
-            <div className="mt-4 flex items-baseline gap-2 tabular-nums">
-              <span className="font-display text-[32px] font-bold leading-none tracking-[-0.025em] text-[#171614] sm:text-[34px]">
+            <div className="mt-5 flex items-baseline gap-2.5 tabular-nums">
+              <span className="font-display text-[36px] font-bold leading-none tracking-[-0.025em] text-[#171614] sm:text-[40px]">
                 {card.value}
               </span>
               {card.secondaryValue && (
-                <span className="font-mono-tabular text-[15px] font-medium text-[#787268]">
+                <span className="font-mono-tabular text-[13.5px] font-semibold text-[#911E19]">
                   {card.secondaryValue}
                 </span>
               )}
@@ -149,7 +149,7 @@ export const SummaryMetrics: React.FC<SummaryMetricsProps> = ({
                   style={{
                     width: `${Math.min(100, Math.max(0, card.progressPercent))}%`,
                     backgroundColor:
-                      card.tone === 'vermilion' ? '#B92922' : '#1E3251',
+                      card.tone === 'vermilion' ? '#B92922' : '#1F6B48',
                   }}
                 />
               </div>

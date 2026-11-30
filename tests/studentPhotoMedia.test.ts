@@ -8,6 +8,12 @@ import { mapStudentDtoToViewModel } from '../src/mappers/dojoFlowMappers';
 import { DojoFlowApiError, DojoFlowHttpClient } from '../src/services/httpClient';
 import { createHttpsApiServiceProvider } from '../src/services/httpsApiServiceProvider';
 import {
+  acquireAuthenticatedMedia,
+  clearAuthenticatedMediaCache,
+  getAuthenticatedMediaCacheStats,
+  invalidateAuthenticatedMediaUrl,
+} from '../src/services/mediaCache';
+import {
   buildStudentPatchPayload,
   StudentFormValues,
 } from '../src/utils/validation';
@@ -397,4 +403,134 @@ test('security guardrail: zero direct firebase/storage or firebase/firestore imp
 
   walk(srcRoot);
   assert.deepEqual(violations, []);
+});
+
+test('mediaCache deduplicates concurrent fetches and serves subsequent reads from private in-memory cache', async () => {
+  let networkFetches = 0;
+  let tokenLookups = 0;
+  const originalFetch = globalThis.fetch;
+
+  globalThis.fetch = (async () => {
+    networkFetches += 1;
+    await new Promise((r) => setTimeout(r, 15));
+    return new Response(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]), {
+      status: 200,
+      headers: { 'Content-Type': 'image/jpeg' },
+    });
+  }) as typeof fetch;
+
+  try {
+    const httpClient = new DojoFlowHttpClient({
+      baseUrl: TEST_API_BASE,
+      timeoutMs: 5000,
+      idTokenProvider: {
+        isPlaceholder: false,
+        async getIdToken() {
+          tokenLookups += 1;
+          return 'TEST_TOKEN';
+        },
+      },
+      appCheckTokenProvider: {
+        isPlaceholder: true,
+        async getAppCheckToken() {
+          return null;
+        },
+      },
+    });
+    const provider = createHttpsApiServiceProvider(httpClient);
+    const mediaPath = '/v1/organizations/org-1/media/studentProfile/stu-99';
+
+    // 3 simultaneous mounts (e.g. table row + detail panel + drawer) -> 1 network request
+    const [h1, h2, h3] = await Promise.all([
+      acquireAuthenticatedMedia(provider, mediaPath),
+      acquireAuthenticatedMedia(provider, mediaPath),
+      acquireAuthenticatedMedia(provider, mediaPath),
+    ]);
+
+    assert.ok(h1?.objectUrl);
+    assert.equal(h1?.objectUrl, h2?.objectUrl);
+    assert.equal(h2?.objectUrl, h3?.objectUrl);
+    assert.equal(networkFetches, 1);
+    assert.equal(tokenLookups, 1);
+
+    // Subsequent mount after navigation -> in-memory cache hit, 0 extra network requests
+    const h4 = await acquireAuthenticatedMedia(provider, mediaPath);
+    assert.equal(h4?.fromCache, true);
+    assert.equal(h4?.objectUrl, h1?.objectUrl);
+    assert.equal(networkFetches, 1);
+
+    const stats = getAuthenticatedMediaCacheStats(provider);
+    assert.equal(stats.networkFetches, 1);
+    assert.equal(stats.deduplicated, 2);
+    assert.equal(stats.hits, 1);
+
+    h1?.release();
+    h2?.release();
+    h3?.release();
+    h4?.release();
+
+    // Post-upload invalidation forces a fresh authenticated fetch
+    invalidateAuthenticatedMediaUrl(provider, mediaPath);
+    const h5 = await acquireAuthenticatedMedia(provider, mediaPath);
+    assert.equal(h5?.fromCache, false);
+    assert.equal(networkFetches, 2);
+    h5?.release();
+
+    // Sign-out / session clear drops all cached entries
+    clearAuthenticatedMediaCache(provider);
+    assert.equal(getAuthenticatedMediaCacheStats(provider).entries, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('mediaCache isolates separate service sessions and never caches error responses', async () => {
+  let fetchCalls = 0;
+  const originalFetch = globalThis.fetch;
+
+  globalThis.fetch = (async () => {
+    fetchCalls += 1;
+    if (fetchCalls === 1) {
+      return new Response(
+        JSON.stringify({
+          error: { code: 'MEDIA_UNAVAILABLE', message: 'Temporary miss' },
+        }),
+        { status: 404, headers: { 'Content-Type': 'application/json' } },
+      );
+    }
+    return new Response(new Uint8Array([0x89, 0x50, 0x4e, 0x47]), {
+      status: 200,
+      headers: { 'Content-Type': 'image/png' },
+    });
+  }) as typeof fetch;
+
+  try {
+    const providerA = createHttpsApiServiceProvider(createMockHttpClient());
+    const providerB = createHttpsApiServiceProvider(createMockHttpClient());
+    const mediaPath = '/v1/organizations/org-1/media/studentProfile/stu-77';
+
+    // First attempt returns 404 -> must not be cached
+    await assert.rejects(
+      () => acquireAuthenticatedMedia(providerA, mediaPath),
+      (err: unknown) => err instanceof DojoFlowApiError && err.status === 404,
+    );
+    assert.equal(getAuthenticatedMediaCacheStats(providerA).entries, 0);
+
+    // Retry succeeds on providerA
+    const handleA = await acquireAuthenticatedMedia(providerA, mediaPath);
+    assert.ok(handleA?.objectUrl);
+    assert.equal(fetchCalls, 2);
+
+    // Separate session providerB does not read providerA's private cache
+    const handleB = await acquireAuthenticatedMedia(providerB, mediaPath);
+    assert.equal(handleB?.fromCache, false);
+    assert.equal(fetchCalls, 3);
+
+    handleA?.release();
+    handleB?.release();
+    clearAuthenticatedMediaCache(providerA);
+    clearAuthenticatedMediaCache(providerB);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

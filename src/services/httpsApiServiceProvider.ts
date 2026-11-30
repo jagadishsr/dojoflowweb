@@ -825,6 +825,7 @@ export function createHttpsApiServiceProvider(
       const [
         dashboard,
         allDojos,
+        studentsPage,
         schedulesPage,
         attendancePage,
         paymentsPage,
@@ -833,6 +834,7 @@ export function createHttpsApiServiceProvider(
       ] = await Promise.all([
         endpoints.getDashboard(resolvedOrgId, options?.signal),
         listAllDojoDtos(resolvedOrgId, options?.signal),
+        endpoints.listStudents(resolvedOrgId, query, options?.signal),
         endpoints.listSchedules(resolvedOrgId, query, options?.signal),
         endpoints.listAttendance(resolvedOrgId, query, options?.signal),
         endpoints.listPayments(resolvedOrgId, query, options?.signal),
@@ -850,6 +852,7 @@ export function createHttpsApiServiceProvider(
         selectedDojoName,
         dashboard,
         dojos: allDojos,
+        students: studentsPage.items,
         schedules: schedulesPage.items,
         attendanceSessions: attendancePage.items,
         payments: paymentsPage.items,

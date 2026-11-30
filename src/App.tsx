@@ -37,6 +37,7 @@ import {
   signOutFirebase,
   subscribeToFirebaseAuthState,
 } from './services/firebaseClient';
+import { clearAuthenticatedMediaCache } from './services/mediaCache';
 import { SessionOrganizationSummary } from './types/api';
 import {
   AdminProfile,
@@ -179,6 +180,7 @@ export default function App() {
         setRefreshingToken(false);
         setAuthInitializing(false);
         activeService.clearSessionCaches?.();
+        clearAuthenticatedMediaCache(activeService);
         setIdTokenStatus(null);
         setSelectedOrgIdOverride('');
         setSelectedDojoId('all');
@@ -284,6 +286,7 @@ export default function App() {
       // Signs in via Google AND immediately executes user.getIdToken(true)
       const { user, tokenStatus } = await signInWithGooglePopup(dojoFlowConfig);
       activeService.clearSessionCaches?.();
+      clearAuthenticatedMediaCache(activeService);
       setSelectedOrgIdOverride('');
       setSelectedDojoId('all');
       attemptedRefreshUidRef.current = user.uid;
@@ -321,6 +324,7 @@ export default function App() {
   const handleSignOut = useCallback(async () => {
     attemptedRefreshUidRef.current = null;
     activeService.clearSessionCaches?.();
+    clearAuthenticatedMediaCache(activeService);
     setSelectedOrgIdOverride('');
     setSelectedDojoId('all');
     setCurrentAdminId('');
@@ -340,6 +344,7 @@ export default function App() {
 
   const handleOpenDemoMode = useCallback(() => {
     activeService.clearSessionCaches?.();
+    clearAuthenticatedMediaCache(activeService);
     setManualDemoOverride(true);
     setSelectedOrgIdOverride('');
     setSelectedDojoId('all');
@@ -353,6 +358,7 @@ export default function App() {
 
   const handleOpenLiveSignIn = useCallback(() => {
     activeService.clearSessionCaches?.();
+    clearAuthenticatedMediaCache(activeService);
     setManualDemoOverride(false);
     setSelectedOrgIdOverride('');
     setSelectedDojoId('all');
@@ -372,6 +378,7 @@ export default function App() {
   const handleSelectOrganisation = useCallback(
     (orgId: string) => {
       activeService.clearSessionCaches?.();
+      clearAuthenticatedMediaCache(activeService);
       setSelectedOrgIdOverride(orgId);
       setSelectedDojoId('all');
     },

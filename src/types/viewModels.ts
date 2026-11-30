@@ -246,10 +246,44 @@ export interface AnnouncementRecord {
   message?: string;
 }
 
+export interface StudentGrowthPoint {
+  monthKey: string;
+  label: string;
+  newEnrollments: number;
+  cumulativeStudents: number;
+}
+
+export interface BeltDistributionItem {
+  belt: string;
+  count: number;
+}
+
+export interface DashboardFeeDojoBreakdown {
+  dojoId: string;
+  dojoName: string;
+  collected: number;
+  expected: number;
+  receiptCount: number;
+}
+
+export interface DashboardFeeSummary {
+  collected: number;
+  expected: number;
+  collectionRate: number;
+  settledCount: number;
+  pendingCount: number;
+  overdueCount: number;
+  totalReceipts: number;
+  billingCycleLabel: string;
+  byDojo: DashboardFeeDojoBreakdown[];
+}
+
 export interface DashboardSummaryMetrics {
   totalKaratekas: number;
   karatekasDeltaLabel: string;
   activeKaratekaRate: number;
+  totalInstructors?: number;
+  gradingCount?: number;
   activeDojos: number;
   totalDojos: number;
   totalMatAreas: number;
@@ -271,6 +305,9 @@ export interface DashboardSnapshot {
   selectedDojoName: string;
   metrics: DashboardSummaryMetrics;
   attendanceSeries: AttendanceDailyPoint[];
+  studentGrowthSeries?: StudentGrowthPoint[];
+  beltDistribution?: BeltDistributionItem[];
+  feeSummary?: DashboardFeeSummary;
   upcomingClasses: ClassSession[];
   upcomingEvents: GradingOrTournamentEvent[];
   recentActivities: ActivityItem[];

@@ -8,7 +8,10 @@ import {
   Organisation,
 } from '../../types/domain';
 import { AttendanceOverview } from './AttendanceOverview';
+import { DashboardQuickActions } from './DashboardQuickActions';
+import { FeeCollectionOverview } from './FeeCollectionOverview';
 import { RecentActivities } from './RecentActivities';
+import { StudentGrowthAnalytics } from './StudentGrowthAnalytics';
 import { SummaryMetrics } from './SummaryMetrics';
 import { UpcomingClasses } from './UpcomingClasses';
 import { UpcomingGradingAndTournaments } from './UpcomingGradingAndTournaments';
@@ -35,25 +38,59 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onSelectDojo,
   onNavigateModule,
 }) => {
+  const isLiveApi = Boolean(snapshot.metrics.apiCounts);
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-9">
+      {/* 1. Japanese Zen Hero Header, Dojo Identity & Multi-Branch Scope */}
       <WelcomeHeader
         admin={admin}
+        organisation={organisation}
+        dojos={dojos}
         selectedDojoId={selectedDojoId}
         selectedDojoName={snapshot.selectedDojoName}
         dataMode={dataMode}
-        onResetDojoScope={() => onSelectDojo('all')}
+        onSelectDojo={onSelectDojo}
         onNavigateModule={onNavigateModule}
       />
 
+      {/* 2. Large Core Academy Statistics (Students, Instructors, Active Classes, Grading) */}
       <SummaryMetrics
         metrics={snapshot.metrics}
         organisation={organisation}
         onNavigateModule={onNavigateModule}
       />
 
-      {/* Primary Analytical & Progression Row */}
-      <div className="grid grid-cols-1 gap-7 xl:grid-cols-12">
+      {/* 3. Useful Operational Quick Actions */}
+      <DashboardQuickActions
+        dataMode={dataMode}
+        onNavigateModule={onNavigateModule}
+      />
+
+      {/* 4. Student Growth Analytics & Fee Collection Overview */}
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
+        <div className="xl:col-span-7">
+          <StudentGrowthAnalytics
+            growthSeries={snapshot.studentGrowthSeries ?? []}
+            beltDistribution={snapshot.beltDistribution ?? []}
+            totalStudents={snapshot.metrics.totalKaratekas}
+            isLiveApi={isLiveApi}
+            onNavigateModule={onNavigateModule}
+          />
+        </div>
+        <div className="xl:col-span-5">
+          <FeeCollectionOverview
+            feeSummary={snapshot.feeSummary}
+            organisation={organisation}
+            selectedDojoId={selectedDojoId}
+            onSelectDojo={onSelectDojo}
+            onNavigateModule={onNavigateModule}
+          />
+        </div>
+      </div>
+
+      {/* 5. Attendance Overview & Upcoming Grading / Tournaments */}
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
         <div className="xl:col-span-7">
           <AttendanceOverview
             series={snapshot.attendanceSeries}
@@ -70,8 +107,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* Operations & Activity Row */}
-      <div className="grid grid-cols-1 gap-7 xl:grid-cols-12">
+      {/* 6. Upcoming Classes & Recent Operational Activities */}
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
         <div className="xl:col-span-7">
           <UpcomingClasses
             classes={snapshot.upcomingClasses}

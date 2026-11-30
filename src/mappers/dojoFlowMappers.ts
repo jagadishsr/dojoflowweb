@@ -657,11 +657,70 @@ export function mapAnnouncementDtoToViewModel(
   };
 }
 
+const GROWTH_MONTH_LABELS = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+function parseDateToYearMonth(raw?: string | { seconds?: number; _seconds?: number } | null): { year: number; month: number } | null {
+  if (!raw) return null;
+  if (typeof raw === 'object') {
+    const secs = typeof raw.seconds === 'number' ? raw.seconds : raw._seconds;
+    if (typeof secs === 'number' && Number.isFinite(secs)) {
+      const d = new Date(secs * 1000);
+      if (!Number.isNaN(d.getTime())) {
+        return { year: d.getFullYear(), month: d.getMonth() };
+      }
+    }
+    return null;
+  }
+
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  // DD-MM-YYYY or DD/MM/YYYY
+  const dmy = trimmed.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmy) {
+    const m = Number(dmy[2]) - 1;
+    const y = Number(dmy[3]);
+    if (m >= 0 && m <= 11 && y >= 1980 && y <= 2100) {
+      return { year: y, month: m };
+    }
+  }
+
+  // YYYY-MM-DD
+  const ymd = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (ymd) {
+    const y = Number(ymd[1]);
+    const m = Number(ymd[2]) - 1;
+    if (m >= 0 && m <= 11 && y >= 1980 && y <= 2100) {
+      return { year: y, month: m };
+    }
+  }
+
+  const parsed = new Date(trimmed);
+  if (!Number.isNaN(parsed.getTime())) {
+    return { year: parsed.getFullYear(), month: parsed.getMonth() };
+  }
+  return null;
+}
+
 export function mapDashboardDtosToSnapshot(params: {
   selectedDojoId: string;
   selectedDojoName: string;
   dashboard: DashboardResponse;
   dojos: DojoDto[];
+  students?: StudentDto[];
   schedules: ClassScheduleDto[];
   attendanceSessions: AttendanceSessionDto[];
   payments: PaymentDto[];
@@ -674,6 +733,7 @@ export function mapDashboardDtosToSnapshot(params: {
     selectedDojoName,
     dashboard,
     dojos,
+    students = [],
     schedules,
     attendanceSessions,
     payments,
@@ -707,10 +767,97 @@ export function mapDashboardDtosToSnapshot(params: {
       ? Math.round((todayAttended / todayExpected) * 1000) / 10
       : 0;
 
-  const paymentTotalFromPage = payments.reduce(
-    (sum, p) => sum + (typeof p.amount === 'number' ? p.amount : 0),
-    0,
-  );
+  // Genuine student enrollment trend grouped by admissionDate / createdAt month
+  const monthBuckets = new Map<string, { year: number; month: number; count: number }>();
+  const beltCounts = new Map<string, number>();
+
+  for (const stu of students) {
+    const beltLabel = stu.currentBelt?.trim() || 'Unassigned';
+    beltCounts.set(beltLabel, (beltCounts.get(beltLabel) ?? 0) + 1);
+
+    const ym =
+      parseDateToYearMonth(stu.admissionDate) ??
+      parseDateToYearMonth(stu.createdAt as string | { seconds?: number; _seconds?: number } | null);
+    if (ym) {
+      const key = `${ym.year}-${String(ym.month + 1).padStart(2, '0')}`;
+      const existing = monthBuckets.get(key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        monthBuckets.set(key, { year: ym.year, month: ym.month, count: 1 });
+      }
+    }
+  }
+
+  const sortedMonths = Array.from(monthBuckets.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(-6);
+
+  let runningTotal = 0;
+  const studentGrowthSeries = sortedMonths.map(([monthKey, entry]) => {
+    runningTotal += entry.count;
+    return {
+      monthKey,
+      label: `${GROWTH_MONTH_LABELS[entry.month]} '${String(entry.year).slice(-2)}`,
+      newEnrollments: entry.count,
+      cumulativeStudents: runningTotal,
+    };
+  });
+
+  const beltDistribution = Array.from(beltCounts.entries())
+    .map(([belt, count]) => ({ belt, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 7);
+
+  // Genuine payment summary from returned payments page
+  let paymentTotalFromPage = 0;
+  let settledCount = 0;
+  let pendingCount = 0;
+  let overdueCount = 0;
+  const feeByDojoMap = new Map<
+    string,
+    { dojoId: string; dojoName: string; collected: number; expected: number; receiptCount: number }
+  >();
+
+  for (const p of payments) {
+    const amount = typeof p.amount === 'number' && Number.isFinite(p.amount) ? p.amount : 0;
+    paymentTotalFromPage += amount;
+    const statusVal = (p as { status?: unknown }).status;
+    const st = (typeof statusVal === 'string' ? statusVal : 'paid').toLowerCase();
+    if (st.includes('overdue') || st.includes('failed')) {
+      overdueCount += 1;
+    } else if (st.includes('pending') || st.includes('unpaid') || st.includes('due')) {
+      pendingCount += 1;
+    } else {
+      settledCount += 1;
+    }
+
+    const dId = p.dojoId ?? 'unassigned';
+    const dName = dojoNameById[dId] ?? 'Dojo';
+    const curr = feeByDojoMap.get(dId) ?? {
+      dojoId: dId,
+      dojoName: dName,
+      collected: 0,
+      expected: 0,
+      receiptCount: 0,
+    };
+    curr.collected += amount;
+    curr.receiptCount += 1;
+    feeByDojoMap.set(dId, curr);
+  }
+
+  const billingCycleLabel = `${counts.payments} recorded payments`;
+  const feeSummary = {
+    collected: paymentTotalFromPage,
+    expected: 0,
+    collectionRate: 0,
+    settledCount,
+    pendingCount,
+    overdueCount,
+    totalReceipts: payments.length,
+    billingCycleLabel,
+    byDojo: Array.from(feeByDojoMap.values()).sort((a, b) => b.collected - a.collected),
+  };
 
   const upcomingClasses = schedules.map((s) =>
     mapScheduleDtoToViewModel(s, dojoNameById),
@@ -770,6 +917,8 @@ export function mapDashboardDtosToSnapshot(params: {
       totalKaratekas: counts.students,
       karatekasDeltaLabel: `${counts.instructors} instructors`,
       activeKaratekaRate: 0,
+      totalInstructors: counts.instructors,
+      gradingCount: counts.grading,
       activeDojos: activeDojosCount,
       totalDojos: totalDojosCount,
       totalMatAreas: 0,
@@ -780,11 +929,14 @@ export function mapDashboardDtosToSnapshot(params: {
       feeCollected: paymentTotalFromPage,
       feeExpected: 0,
       feeCollectionRate: 0,
-      billingCycleLabel: `${counts.payments} recorded payments`,
+      billingCycleLabel,
       apiCounts: counts,
       generatedAt: dashboard.item.generatedAt,
     },
     attendanceSeries,
+    studentGrowthSeries,
+    beltDistribution,
+    feeSummary,
     upcomingClasses,
     upcomingEvents,
     recentActivities,

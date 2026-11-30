@@ -151,6 +151,87 @@ export function createDemoServiceProvider(): DojoFlowDataService {
           ? DEMO_RECENT_ACTIVITIES
           : DEMO_RECENT_ACTIVITIES.filter((a) => a.dojoId === selectedDojoId);
 
+      const scopedInstructors =
+        selectedDojoId === 'all'
+          ? DEMO_INSTRUCTORS
+          : DEMO_INSTRUCTORS.filter((i) => i.primaryDojoId === selectedDojoId);
+
+      const scopedStudents =
+        selectedDojoId === 'all'
+          ? DEMO_STUDENTS
+          : DEMO_STUDENTS.filter((s) => s.dojoId === selectedDojoId);
+
+      const scopedFees =
+        selectedDojoId === 'all'
+          ? DEMO_FEE_LEDGER
+          : DEMO_FEE_LEDGER.filter((f) => f.dojoId === selectedDojoId);
+
+      const gradingEventsCount = upcomingEvents.filter(
+        (e) => e.kind === 'Grading',
+      ).length;
+
+      // 6-month demo growth progression scaled consistently to scopedDojos.totalKaratekas
+      const now = new Date();
+      const shortMonths = [
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
+      ];
+      const monthlyAdditions = [12, 16, 14, 21, 15, 18].map((base) =>
+        selectedDojoId === 'all'
+          ? base
+          : Math.max(1, Math.round((base * totalKaratekas) / 590)),
+      );
+      const totalAdded6m = monthlyAdditions.reduce((a, b) => a + b, 0);
+      let runningRoster = Math.max(0, totalKaratekas - totalAdded6m);
+      const studentGrowthSeries = monthlyAdditions.map((added, idx) => {
+        const offset = idx - 5;
+        const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
+        runningRoster += added;
+        return {
+          monthKey: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
+          label: `${shortMonths[d.getMonth()]} '${String(d.getFullYear()).slice(-2)}`,
+          newEnrollments: added,
+          cumulativeStudents: runningRoster,
+        };
+      });
+
+      const beltMap = new Map<string, number>();
+      for (const stu of scopedStudents) {
+        beltMap.set(stu.beltColor, (beltMap.get(stu.beltColor) ?? 0) + 1);
+      }
+      const beltDistribution = Array.from(beltMap.entries())
+        .map(([belt, count]) => ({ belt, count }))
+        .sort((a, b) => b.count - a.count);
+
+      const billingCycleLabel = `${formatMonthYear(new Date())} cycle`;
+      const feeSummary = {
+        collected: feeCollected,
+        expected: feeExpected,
+        collectionRate: feeCollectionRate,
+        settledCount: scopedFees.filter((f) => f.status === 'Settled').length,
+        pendingCount: scopedFees.filter((f) => f.status === 'Pending').length,
+        overdueCount: scopedFees.filter((f) => f.status === 'Overdue').length,
+        totalReceipts: scopedFees.length,
+        billingCycleLabel,
+        byDojo: scopedDojos.map((d) => ({
+          dojoId: d.id,
+          dojoName: d.name,
+          collected: d.monthlyFeeCollected,
+          expected: d.monthlyFeeExpected,
+          receiptCount: DEMO_FEE_LEDGER.filter((f) => f.dojoId === d.id).length,
+        })),
+      };
+
       return {
         selectedDojoId,
         selectedDojoName,
@@ -158,6 +239,8 @@ export function createDemoServiceProvider(): DojoFlowDataService {
           totalKaratekas,
           karatekasDeltaLabel: deltaByScope,
           activeKaratekaRate,
+          totalInstructors: scopedInstructors.length,
+          gradingCount: gradingEventsCount,
           activeDojos,
           totalDojos: scopedDojos.length,
           totalMatAreas,
@@ -168,9 +251,12 @@ export function createDemoServiceProvider(): DojoFlowDataService {
           feeCollected,
           feeExpected,
           feeCollectionRate,
-          billingCycleLabel: `${formatMonthYear(new Date())} cycle`,
+          billingCycleLabel,
         },
         attendanceSeries: buildScopedAttendanceSeries(selectedDojoId),
+        studentGrowthSeries,
+        beltDistribution,
+        feeSummary,
         upcomingClasses,
         upcomingEvents,
         recentActivities,

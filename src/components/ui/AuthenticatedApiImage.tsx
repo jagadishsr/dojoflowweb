@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, RotateCw } from 'lucide-react';
 import { isDojoFlowApiError } from '../../services/httpClient';
+import {
+  AcquiredMediaHandle,
+  acquireAuthenticatedMedia,
+  invalidateAuthenticatedMediaUrl,
+} from '../../services/mediaCache';
 import { DojoFlowDataService } from '../../services/types';
 
 export interface MediaLoadError {
@@ -98,6 +103,8 @@ interface AuthenticatedApiImageProps {
   className?: string;
   /** Increment to force re-fetching bytes from the authenticated proxy after an upload. */
   refreshKey?: number;
+  /** Set true to skip IntersectionObserver gating for immediately prominent portraits (e.g. open drawers). */
+  eager?: boolean;
   /** Optional callback to surface sanitized retrieval diagnostics to parent components (e.g. MediaUploader). */
   onLoadError?: (error: MediaLoadError | null) => void;
 }
@@ -105,9 +112,12 @@ interface AuthenticatedApiImageProps {
 /**
  * Loads resource images strictly through the authenticated DojoFLOW HTTPS
  * Management API media proxy (`Authorization: Bearer <ID token>` + App Check
- * when configured) using `service.fetchMediaBlob` and revokes temporary blob
- * object URLs on change, retry, or unmount.
+ * when configured) using the private session-scoped in-memory media cache
+ * (`acquireAuthenticatedMedia`).
  *
+ * - Deduplicates concurrent requests and caches decoded blobs strictly in-memory
+ *   per active session (never in localStorage/Cache API).
+ * - Uses IntersectionObserver lazy gating (`200px` rootMargin) for long lists.
  * - Distinguishes genuinely missing photos (clean initials fallback) from failed
  *   image retrieval (distinct error indicator + retryable action/callback).
  * - Never uses direct Firebase Storage URLs or unauthenticated `<img src>` tags
@@ -120,16 +130,47 @@ export const AuthenticatedApiImage: React.FC<AuthenticatedApiImageProps> = ({
   fallbackText,
   className = 'h-9 w-9 rounded-lg',
   refreshKey = 0,
+  eager = false,
   onLoadError,
 }) => {
   const [objectUrl, setObjectUrl] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<MediaLoadError | null>(null);
   const [retryToken, setRetryToken] = useState<number>(0);
+  const [isVisible, setIsVisible] = useState<boolean>(
+    () => eager || typeof IntersectionObserver === 'undefined',
+  );
 
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const onLoadErrorRef = useRef(onLoadError);
   onLoadErrorRef.current = onLoadError;
+  const lastRefreshKeyRef = useRef<number>(refreshKey);
 
   const trimmedMediaUrl = mediaUrl?.trim() ?? '';
+
+  useEffect(() => {
+    if (eager || isVisible || !trimmedMediaUrl) {
+      return;
+    }
+    if (typeof IntersectionObserver === 'undefined') {
+      setIsVisible(true);
+      return;
+    }
+    const target = containerRef.current;
+    if (!target) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: '200px' },
+    );
+    observer.observe(target);
+
+    return () => observer.disconnect();
+  }, [eager, isVisible, trimmedMediaUrl]);
 
   useEffect(() => {
     setLoadError(null);
@@ -140,15 +181,29 @@ export const AuthenticatedApiImage: React.FC<AuthenticatedApiImageProps> = ({
       return;
     }
 
+    if (!isVisible && !eager) {
+      return;
+    }
+
+    const refreshIncremented = refreshKey !== lastRefreshKeyRef.current;
+    lastRefreshKeyRef.current = refreshKey;
+    const bypassCache = refreshIncremented || retryToken > 0;
+
     const controller = new AbortController();
-    let activeObjectUrl: string | null = null;
+    let activeHandle: AcquiredMediaHandle | null = null;
     let cancelled = false;
 
-    service
-      .fetchMediaBlob(trimmedMediaUrl, controller.signal)
-      .then((blob) => {
-        if (cancelled) return;
-        if (!blob || blob.size === 0) {
+    acquireAuthenticatedMedia(service, trimmedMediaUrl, {
+      bypassCache,
+      signal: controller.signal,
+    })
+      .then((handle) => {
+        if (cancelled) {
+          handle?.release();
+          return;
+        }
+        if (!handle || !handle.objectUrl || handle.sizeBytes === 0) {
+          handle?.release();
           const emptyErr: MediaLoadError = {
             code: 'MEDIA_UNAVAILABLE',
             message: 'The server returned an empty image payload. Please retry.',
@@ -159,8 +214,8 @@ export const AuthenticatedApiImage: React.FC<AuthenticatedApiImageProps> = ({
           onLoadErrorRef.current?.(emptyErr);
           return;
         }
-        activeObjectUrl = URL.createObjectURL(blob);
-        setObjectUrl(activeObjectUrl);
+        activeHandle = handle;
+        setObjectUrl(handle.objectUrl);
         setLoadError(null);
         onLoadErrorRef.current?.(null);
       })
@@ -178,20 +233,22 @@ export const AuthenticatedApiImage: React.FC<AuthenticatedApiImageProps> = ({
     return () => {
       cancelled = true;
       controller.abort();
-      if (activeObjectUrl) {
-        URL.revokeObjectURL(activeObjectUrl);
+      if (activeHandle) {
+        activeHandle.release();
       }
     };
-  }, [service, trimmedMediaUrl, refreshKey, retryToken]);
+  }, [service, trimmedMediaUrl, refreshKey, retryToken, isVisible, eager]);
 
   if (objectUrl && !loadError) {
     return (
       <img
         src={objectUrl}
         alt={alt}
+        decoding="async"
         data-media-status="loaded"
         className={`${className} shrink-0 border border-[#E6E0D5] bg-[#F4F1EA] object-cover`}
         onError={() => {
+          invalidateAuthenticatedMediaUrl(service, trimmedMediaUrl);
           const decodeErr: MediaLoadError = {
             code: 'MEDIA_DECODE_ERROR',
             message: 'The downloaded image could not be displayed. Please retry.',
@@ -239,6 +296,7 @@ export const AuthenticatedApiImage: React.FC<AuthenticatedApiImageProps> = ({
 
   return (
     <div
+      ref={containerRef}
       data-media-status={trimmedMediaUrl ? 'loading' : 'empty'}
       className={`${className} flex shrink-0 items-center justify-center border border-[#E6E0D5] bg-[#F4F1EA] text-[11px] font-bold uppercase tracking-[0.04em] text-[#534F49]`}
       aria-hidden="true"

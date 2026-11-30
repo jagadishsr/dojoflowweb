@@ -10,6 +10,7 @@ import {
   formatMutationError,
   MutationErrorState,
 } from '../../hooks/useIdempotentSubmit';
+import { invalidateAuthenticatedMediaUrl } from '../../services/mediaCache';
 import { DojoFlowDataService } from '../../services/types';
 import { MediaKind, MediaUploadItem } from '../../types/api';
 import {
@@ -151,6 +152,10 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
         file,
         fileName: file.name,
       });
+      invalidateAuthenticatedMediaUrl(service, uploaded.mediaUrl);
+      if (currentMediaUrl && currentMediaUrl !== uploaded.mediaUrl) {
+        invalidateAuthenticatedMediaUrl(service, currentMediaUrl);
+      }
       setLoadError(null);
       setPreviewUrl(uploaded.mediaUrl);
       setLocalRefresh((prev) => prev + 1);
@@ -177,6 +182,7 @@ export const MediaUploader: React.FC<MediaUploaderProps> = ({
             fallbackText={fallbackText}
             className="h-12 w-12 rounded-md"
             refreshKey={refreshKey + localRefresh}
+            eager
             onLoadError={setLoadError}
           />
           <div className="min-w-0">
