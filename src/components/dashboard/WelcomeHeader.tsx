@@ -1,5 +1,4 @@
 import React from 'react';
-import { ArrowRight, Building2 } from 'lucide-react';
 import { DojoFlowDataMode } from '../../config/env';
 import {
   AdminProfile,
@@ -7,11 +6,6 @@ import {
   NavigationModuleId,
   Organisation,
 } from '../../types/domain';
-import {
-  formatAdminRoleHeading,
-  formatWeekdayDDMMMYYYY,
-} from '../../utils/formatters';
-import { EnsoMark } from '../ui/EnsoMark';
 
 interface WelcomeHeaderProps {
   admin: AdminProfile;
@@ -24,177 +18,77 @@ interface WelcomeHeaderProps {
   onNavigateModule: (moduleId: NavigationModuleId) => void;
 }
 
-/**
- * Japanese Zen Premium visual hero anchoring the Dashboard.
- * Combines deep sumi charcoal craftsmanship, subtle ensō brushwork, prominent
- * dojo/organisation identity, personalised executive greeting, and an inline
- * multi-branch selector whenever multiple dojo branches exist.
- */
 export const WelcomeHeader: React.FC<WelcomeHeaderProps> = ({
   admin,
-  organisation,
-  dojos,
   selectedDojoId,
   selectedDojoName,
-  dataMode = 'demo',
   onSelectDojo,
-  onNavigateModule,
 }) => {
-  const todayLabel = formatWeekdayDDMMMYYYY(new Date());
-  const activeBranch = dojos.find((d) => d.id === selectedDojoId);
-  const operatingDojos = dojos.filter(
-    (d) => d.apiStatus !== 'inactive' && d.status !== 'Inactive',
-  );
+  const honorificGreeting = (
+    admin.honorificTitle?.trim() ||
+    (admin.role === 'Founder' ? 'SHIHAN' : admin.role.toUpperCase())
+  ).toUpperCase();
 
   return (
-    <section className="relative overflow-hidden rounded-lg border border-[#2A2621] bg-[#171614] text-[#FAF8F4]">
-      {/* Restrained Japanese Ensō Brushstroke Art */}
+    <section
+      aria-label="Dojo overview banner"
+      className="relative -mx-4 -mb-3 min-h-[172px] overflow-hidden px-5 pt-6 pb-8 sm:-mx-6 sm:min-h-[186px] sm:px-7 lg:-mx-7 lg:min-h-[198px] lg:px-8 lg:pt-7 lg:pb-10"
+    >
+      {/* Full Mount Fuji, Vermilion Sun & Cherry Blossom ink-wash artwork with seamless alpha mask */}
       <div
-        className="pointer-events-none absolute -right-10 -top-12 hidden opacity-[0.14] md:block"
+        className="hero-fuji-mask pointer-events-none absolute -top-3 -bottom-2 right-0 w-[86%] select-none overflow-hidden sm:w-[74%] lg:w-[64%] xl:w-[60%]"
         aria-hidden="true"
       >
-        <EnsoMark
-          className="h-64 w-64"
-          strokeColor="#C8B598"
-          accentColor="#B92922"
-          showAccentDot
+        <img
+          src="/src/assets/images/dojoflow_hero_fuji_1796017544842.jpg"
+          alt=""
+          className="h-full w-full object-cover object-[76%_56%] mix-blend-multiply opacity-95"
         />
+        {/* Soft bottom mist dissolve behind the top edge of the KPI row */}
+        <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-[#F5F0E8] via-[#F5F0E8]/65 to-transparent" />
       </div>
 
-      {/* Subtle Vermilion Horizon Accent Hairline */}
-      <div
-        className="h-[3px] w-full bg-gradient-to-r from-[#B92922] via-[#911E19] to-transparent"
-        aria-hidden="true"
-      />
+      {/* Left Foreground Typography */}
+      <div className="relative z-10 max-w-xl">
+        <p className="text-[11px] font-bold uppercase tracking-[0.26em] text-[#282623]">
+          WELCOME, {honorificGreeting}
+        </p>
 
-      <div className="relative z-10 px-6 py-7 sm:px-9 sm:py-9">
-        <div className="flex flex-col justify-between gap-7 lg:flex-row lg:items-end">
-          <div className="min-w-0 max-w-3xl">
-            {/* Prominent Dojo & Organisation Identity Line */}
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] tracking-[0.01em] text-[#C8B598]">
-              <span className="font-semibold text-[#FAF8F4]">
-                {organisation.name}
-              </span>
-              {organisation.style && (
-                <>
-                  <span aria-hidden="true" className="text-[#C8B598]/45">
-                    ·
-                  </span>
-                  <span>{organisation.style}</span>
-                </>
-              )}
-              <span aria-hidden="true" className="text-[#C8B598]/45">
-                ·
-              </span>
-              <span className="font-mono-tabular text-[12px] text-[#C8B598]/85">
-                {todayLabel}
-              </span>
-              {dataMode === 'demo' && (
-                <>
-                  <span aria-hidden="true" className="text-[#C8B598]/45">
-                    ·
-                  </span>
-                  <span className="font-semibold text-[#F28C85]">
-                    Demo Preview
-                  </span>
-                </>
-              )}
-            </div>
+        <h1 className="mt-1.5 text-[36px] font-extrabold leading-[1.06] tracking-[-0.028em] text-[#0E0D0C] sm:text-[42px] lg:text-[46px]">
+          Dojo Overview
+        </h1>
 
-            <h1 className="mt-3 font-display text-[30px] font-bold leading-[1.16] tracking-[-0.02em] text-[#FAF8F4] sm:text-[38px]">
-              Welcome back, {formatAdminRoleHeading(admin)}
-            </h1>
+        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[14px] font-medium text-[#3B3833] sm:text-[14.5px]">
+          <span>Students</span>
+          <span className="text-[#8E877D]" aria-hidden="true">
+            ·
+          </span>
+          <span>Instructors</span>
+          <span className="text-[#8E877D]" aria-hidden="true">
+            ·
+          </span>
+          <span>Training</span>
+          <span className="text-[#8E877D]" aria-hidden="true">
+            ·
+          </span>
+          <span>Grading</span>
+          <span className="text-[#8E877D]" aria-hidden="true">
+            ·
+          </span>
+          <span>Events</span>
 
-            <p className="mt-3 max-w-2xl text-[14.5px] leading-relaxed text-[#D6D0C5]">
-              {activeBranch ? (
-                <>
-                  Viewing{' '}
-                  <span className="font-semibold text-[#FAF8F4]">
-                    {activeBranch.name}
-                  </span>
-                  {activeBranch.cityArea ? ` (${activeBranch.cityArea})` : ''} —
-                  student enrollment, instructor assignments, attendance,
-                  grading boards, and fee collection.
-                </>
-              ) : (
-                <>
-                  Command overview across{' '}
-                  <span className="font-semibold text-[#FAF8F4]">
-                    {selectedDojoName}
-                  </span>{' '}
-                  ({operatingDojos.length}{' '}
-                  {operatingDojos.length === 1
-                    ? 'operating dojo'
-                    : 'operating dojos'}
-                  ) — enrollment growth, daily attendance, grading progression,
-                  and monthly tuition.
-                </>
-              )}
-            </p>
-          </div>
-
-          <div className="flex shrink-0 flex-wrap items-center gap-3">
+          {selectedDojoId !== 'all' && (
             <button
               type="button"
-              onClick={() => onNavigateModule('students')}
-              className="inline-flex h-11 items-center gap-2 rounded-md bg-[#B92922] px-5 text-[13.5px] font-semibold text-white hover:bg-[#911E19] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              onClick={() => onSelectDojo('all')}
+              className="ml-1.5 inline-flex items-center gap-1.5 rounded-full border border-[#DFD6C7] bg-[#FCFBF9]/90 px-2.5 py-0.5 text-[11.5px] font-semibold text-[#9E1915] hover:border-[#B9211D] cursor-pointer"
+              title="Reset branch filter to All Dojos"
             >
-              <span>Student Roster</span>
-              <ArrowRight className="h-4 w-4" />
+              <span>{selectedDojoName}</span>
+              <span aria-hidden="true">×</span>
             </button>
-            <button
-              type="button"
-              onClick={() => onNavigateModule('schedules')}
-              className="inline-flex h-11 items-center gap-2 rounded-md border border-[#C8B598]/30 bg-[#23211E] px-4.5 text-[13.5px] font-semibold text-[#FAF8F4] hover:border-[#C8B598]/70 hover:bg-[#2E2B27] transition-colors cursor-pointer whitespace-nowrap shrink-0"
-            >
-              <span>Class Schedules</span>
-            </button>
-          </div>
+          )}
         </div>
-
-        {/* Inline Multi-Branch Scope Switcher (rendered cleanly when multiple dojos exist) */}
-        {dojos.length > 1 && (
-          <div className="mt-7 border-t border-[#C8B598]/18 pt-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1.5 inline-flex items-center gap-1.5 text-[12px] font-medium text-[#C8B598]/85 whitespace-nowrap">
-                <Building2 className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Branch scope</span>
-              </span>
-
-              <button
-                type="button"
-                onClick={() => onSelectDojo('all')}
-                aria-pressed={selectedDojoId === 'all'}
-                className={`rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  selectedDojoId === 'all'
-                    ? 'bg-[#FAF8F4] text-[#171614]'
-                    : 'border border-[#C8B598]/22 bg-[#23211E]/70 text-[#D6D0C5] hover:border-[#C8B598]/55 hover:text-[#FAF8F4]'
-                }`}
-              >
-                All Dojos ({dojos.length})
-              </button>
-
-              {dojos.slice(0, 6).map((dojo) => {
-                const isSelected = selectedDojoId === dojo.id;
-                return (
-                  <button
-                    key={dojo.id}
-                    type="button"
-                    onClick={() => onSelectDojo(dojo.id)}
-                    aria-pressed={isSelected}
-                    className={`max-w-[190px] truncate rounded-md px-3 py-1.5 text-[12.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                      isSelected
-                        ? 'bg-[#B92922] text-white'
-                        : 'border border-[#C8B598]/22 bg-[#23211E]/70 text-[#D6D0C5] hover:border-[#C8B598]/55 hover:text-[#FAF8F4]'
-                    }`}
-                  >
-                    {dojo.shortName || dojo.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
       </div>
     </section>
   );

@@ -300,11 +300,21 @@ export interface DashboardSummaryMetrics {
   generatedAt?: string;
 }
 
+export interface AttendanceSummaryMetrics {
+  ratePercent: number;
+  presentCount: number;
+  /** Null when the live Management API AttendanceSessionDto does not track late arrivals. */
+  lateCount: number | null;
+  absentCount: number;
+  totalRecords: number;
+}
+
 export interface DashboardSnapshot {
   selectedDojoId: string;
   selectedDojoName: string;
   metrics: DashboardSummaryMetrics;
   attendanceSeries: AttendanceDailyPoint[];
+  attendanceSummary?: AttendanceSummaryMetrics;
   studentGrowthSeries?: StudentGrowthPoint[];
   beltDistribution?: BeltDistributionItem[];
   feeSummary?: DashboardFeeSummary;

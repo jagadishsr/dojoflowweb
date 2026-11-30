@@ -10,10 +10,9 @@ import {
 import { AttendanceOverview } from './AttendanceOverview';
 import { DashboardQuickActions } from './DashboardQuickActions';
 import { FeeCollectionOverview } from './FeeCollectionOverview';
-import { RecentActivities } from './RecentActivities';
+import { KaratePromoCard } from './KaratePromoCard';
 import { StudentGrowthAnalytics } from './StudentGrowthAnalytics';
 import { SummaryMetrics } from './SummaryMetrics';
-import { UpcomingClasses } from './UpcomingClasses';
 import { UpcomingGradingAndTournaments } from './UpcomingGradingAndTournaments';
 import { WelcomeHeader } from './WelcomeHeader';
 
@@ -41,8 +40,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const isLiveApi = Boolean(snapshot.metrics.apiCounts);
 
   return (
-    <div className="space-y-9">
-      {/* 1. Japanese Zen Hero Header, Dojo Identity & Multi-Branch Scope */}
+    <div className="space-y-4">
+      {/* 1. Mount Fuji, Vermilion Sun & Cherry Blossom Hero Header */}
       <WelcomeHeader
         admin={admin}
         organisation={organisation}
@@ -54,22 +53,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         onNavigateModule={onNavigateModule}
       />
 
-      {/* 2. Large Core Academy Statistics (Students, Instructors, Active Classes, Grading) */}
+      {/* 2. Four Equal-Width KPI Cards */}
       <SummaryMetrics
         metrics={snapshot.metrics}
         organisation={organisation}
+        growthSeries={snapshot.studentGrowthSeries ?? []}
+        upcomingClassesCount={snapshot.upcomingClasses.length}
+        isLiveApi={isLiveApi}
         onNavigateModule={onNavigateModule}
       />
 
-      {/* 3. Useful Operational Quick Actions */}
-      <DashboardQuickActions
-        dataMode={dataMode}
-        onNavigateModule={onNavigateModule}
-      />
-
-      {/* 4. Student Growth Analytics & Fee Collection Overview */}
-      <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
-        <div className="xl:col-span-7">
+      {/* 3. Middle Row: Student Growth (5) · Attendance (4) · Karate Promo Card (3) */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
+        <div className="xl:col-span-5">
           <StudentGrowthAnalytics
             growthSeries={snapshot.studentGrowthSeries ?? []}
             beltDistribution={snapshot.beltDistribution ?? []}
@@ -78,6 +74,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onNavigateModule={onNavigateModule}
           />
         </div>
+        <div className="xl:col-span-4">
+          <AttendanceOverview
+            series={snapshot.attendanceSeries}
+            attendanceSummary={snapshot.attendanceSummary}
+            dojos={dojos}
+            selectedDojoId={selectedDojoId}
+            onSelectDojo={onSelectDojo}
+          />
+        </div>
+        <div className="xl:col-span-3">
+          <KaratePromoCard />
+        </div>
+      </div>
+
+      {/* 4. Lower Row: Fees Collection (5) · Upcoming Events (7) */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="xl:col-span-5">
           <FeeCollectionOverview
             feeSummary={snapshot.feeSummary}
@@ -87,19 +99,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onNavigateModule={onNavigateModule}
           />
         </div>
-      </div>
-
-      {/* 5. Attendance Overview & Upcoming Grading / Tournaments */}
-      <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
         <div className="xl:col-span-7">
-          <AttendanceOverview
-            series={snapshot.attendanceSeries}
-            dojos={dojos}
-            selectedDojoId={selectedDojoId}
-            onSelectDojo={onSelectDojo}
-          />
-        </div>
-        <div className="xl:col-span-5">
           <UpcomingGradingAndTournaments
             events={snapshot.upcomingEvents}
             onNavigateModule={onNavigateModule}
@@ -107,18 +107,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         </div>
       </div>
 
-      {/* 6. Upcoming Classes & Recent Operational Activities */}
-      <div className="grid grid-cols-1 gap-8 xl:grid-cols-12">
-        <div className="xl:col-span-7">
-          <UpcomingClasses
-            classes={snapshot.upcomingClasses}
-            onNavigateModule={onNavigateModule}
-          />
-        </div>
-        <div className="xl:col-span-5">
-          <RecentActivities activities={snapshot.recentActivities} />
-        </div>
-      </div>
+      {/* 5. Bottom Full-Width Quick Actions Bar */}
+      <DashboardQuickActions
+        dataMode={dataMode}
+        onNavigateModule={onNavigateModule}
+      />
     </div>
   );
 };

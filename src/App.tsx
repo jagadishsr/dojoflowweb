@@ -792,7 +792,7 @@ export default function App() {
   };
 
   return (
-    <div className="washi-backdrop min-h-screen text-[#171614]">
+    <div className="washi-backdrop flex min-h-screen text-[#171614]">
       {/* Left Navigation Sidebar */}
       <Sidebar
         activeModule={activeModule}
@@ -801,8 +801,8 @@ export default function App() {
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
-      {/* Main Content Shell offset by fixed desktop sidebar */}
-      <div className="flex min-h-screen flex-col lg:pl-[264px]">
+      {/* Main Content Shell */}
+      <div className="flex min-h-screen min-w-0 flex-1 flex-col">
         <TopHeader
           organisation={organisation}
           activeModuleLabel={activeModuleMeta.label}
@@ -825,7 +825,13 @@ export default function App() {
           onOpenLiveSignIn={activeMode === 'demo' ? handleOpenLiveSignIn : undefined}
         />
 
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-7 lg:px-10 lg:py-9">
+        <main
+          className={
+            activeModule === 'dashboard'
+              ? 'mx-auto w-full max-w-[1440px] flex-1 px-4 pb-6 pt-0 sm:px-6 lg:px-7'
+              : 'mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 sm:px-7 lg:px-10 lg:py-8'
+          }
+        >
           {renderMainViewport()}
         </main>
       </div>

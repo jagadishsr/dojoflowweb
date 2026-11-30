@@ -1,16 +1,11 @@
 import React from 'react';
-import { ArrowRight } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import {
   DashboardFeeSummary,
   NavigationModuleId,
   Organisation,
 } from '../../types/domain';
-import {
-  formatCurrencyAmount,
-  formatIndianNumber,
-} from '../../utils/formatters';
-import { EmptyState } from '../ui/EmptyState';
-import { SectionCard } from '../ui/SectionCard';
+import { formatIndianNumber } from '../../utils/formatters';
 
 interface FeeCollectionOverviewProps {
   feeSummary?: DashboardFeeSummary;
@@ -20,179 +15,253 @@ interface FeeCollectionOverviewProps {
   onNavigateModule: (moduleId: NavigationModuleId) => void;
 }
 
-/**
- * Dedicated executive Fee Collection Overview panel for the Dashboard.
- * Displays real collected tuition totals, collection ratio progress when target
- * billing is present, settled/pending/overdue receipt counts, and branch totals.
- */
 export const FeeCollectionOverview: React.FC<FeeCollectionOverviewProps> = ({
   feeSummary,
   organisation,
-  selectedDojoId,
-  onSelectDojo,
   onNavigateModule,
 }) => {
-  const formatMoney = (amount: number) =>
-    formatCurrencyAmount(amount, organisation.currencySymbol);
-
-  const hasData =
+  const hasSummary =
     Boolean(feeSummary) &&
-    (feeSummary!.collected > 0 || feeSummary!.totalReceipts > 0);
+    ((feeSummary?.expected ?? 0) > 0 ||
+      (feeSummary?.collected ?? 0) > 0 ||
+      (feeSummary?.totalReceipts ?? 0) > 0);
 
-  const topBranchMax = Math.max(
-    ...(feeSummary?.byDojo.map((b) => Math.max(b.collected, b.expected)) ?? [1]),
-    1,
-  );
+  let collectedPct = 0;
+  let pendingPct = 0;
+  let overduePct = 0;
+
+  if (feeSummary && hasSummary) {
+    if (feeSummary.expected > 0) {
+      collectedPct = Math.max(
+        0,
+        Math.min(100, Math.round((feeSummary.collected / feeSummary.expected) * 100)),
+      );
+      const remaining = Math.max(0, 100 - collectedPct);
+      const unpaidReceipts = feeSummary.pendingCount + feeSummary.overdueCount;
+      if (remaining > 0 && unpaidReceipts > 0) {
+        overduePct = Math.round(
+          (remaining * feeSummary.overdueCount) / unpaidReceipts,
+        );
+        pendingPct = Math.max(0, remaining - overduePct);
+      } else {
+        pendingPct = remaining;
+        overduePct = 0;
+      }
+    } else if (feeSummary.totalReceipts > 0) {
+      collectedPct = Math.round(
+        (feeSummary.settledCount / feeSummary.totalReceipts) * 100,
+      );
+      overduePct = Math.round(
+        (feeSummary.overdueCount / feeSummary.totalReceipts) * 100,
+      );
+      pendingPct = Math.max(0, 100 - collectedPct - overduePct);
+    }
+  }
+
+  // Multi-segment circular donut geometry
+  const size = 166;
+  const strokeWidth = 18;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+
+  const collectedLen = (collectedPct / 100) * circumference;
+  const pendingLen = (pendingPct / 100) * circumference;
+  const overdueLen = (overduePct / 100) * circumference;
+
+  const collectedOffset = 0;
+  const pendingOffset = -collectedLen;
+  const overdueOffset = -(collectedLen + pendingLen);
+
+  const currencySymbol = organisation.currencySymbol || '₹';
 
   return (
-    <SectionCard
-      title="Fee Collection Overview"
-      subtitle={
-        feeSummary?.billingCycleLabel
-          ? `Tuition receipts & branch totals · ${feeSummary.billingCycleLabel}`
-          : 'Tuition receipts across operating dojos'
-      }
-      action={
+    <section
+      aria-label="Fees Collection This Month"
+      className="dashboard-card flex h-full flex-col justify-between rounded-2xl p-5"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           onClick={() => onNavigateModule('fees')}
-          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#171614] hover:text-[#B92922] transition-colors cursor-pointer whitespace-nowrap"
+          className="group flex items-center gap-2.5 text-left cursor-pointer"
         >
-          <span>Full ledger</span>
-          <ArrowRight className="h-3.5 w-3.5" />
+          <span className="relative flex h-[22px] w-[22px] shrink-0 items-center justify-center text-[#B9211D]">
+            <Calendar className="h-[20px] w-[20px]" strokeWidth={2.4} />
+          </span>
+          <h2 className="text-[17px] font-extrabold tracking-[-0.015em] text-[#141312] group-hover:text-[#B9211D] transition-colors">
+            Fees Collection{' '}
+            <span className="text-[13px] font-medium text-[#5A554E]">
+              (This Month)
+            </span>
+          </h2>
         </button>
-      }
-    >
-      {!hasData || !feeSummary ? (
-        <EmptyState
-          title="No fee receipts recorded yet"
-          description="Collected tuition totals and branch collection ratios will appear here once payments are recorded."
-          actionLabel="Open Fees & Payments"
-          onAction={() => onNavigateModule('fees')}
-        />
+      </div>
+
+      {!hasSummary || !feeSummary ? (
+        <div className="flex flex-1 flex-col items-center justify-center py-10 text-center">
+          <p className="text-[14px] font-bold text-[#141312]">
+            No fee records for this cycle
+          </p>
+          <p className="mt-1 max-w-xs text-[12.5px] text-[#7A746B]">
+            Monthly fee collection progress will appear here once invoices or
+            receipts are recorded.
+          </p>
+        </div>
       ) : (
-        <div className="space-y-6">
-          {/* Primary Collected Figure & Ratio */}
-          <div className="border-b border-[#EDE8DE] pb-5">
-            <p className="text-[12.5px] font-medium text-[#787268]">
-              Total Collected
-            </p>
-            <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 tabular-nums">
-              <p className="font-display text-[32px] font-bold leading-none tracking-[-0.025em] text-[#171614] sm:text-[34px]">
-                {formatMoney(feeSummary.collected)}
-              </p>
-              {feeSummary.expected > 0 && (
-                <span className="font-mono-tabular text-[13.5px] font-semibold text-[#1F6B48]">
-                  {feeSummary.collectionRate.toFixed(1)}% of{' '}
-                  {formatMoney(feeSummary.expected)}
-                </span>
-              )}
-            </div>
+        <div className="mt-4 flex flex-1 flex-col items-center justify-between gap-4 sm:flex-row">
+          {/* Left Multi-Segment Circular Donut */}
+          <button
+            type="button"
+            onClick={() => onNavigateModule('fees')}
+            className="relative flex h-[166px] w-[166px] shrink-0 items-center justify-center rounded-full cursor-pointer focus-visible:outline-[#B9211D]"
+            aria-label={`${currencySymbol} ${formatIndianNumber(feeSummary.collected)} collected (${collectedPct}%)`}
+          >
+            <svg
+              width={size}
+              height={size}
+              viewBox={`0 0 ${size} ${size}`}
+              className="-rotate-90"
+            >
+              <defs>
+                <linearGradient
+                  id="feesCrimsonDonut"
+                  x1="0%"
+                  y1="0%"
+                  x2="100%"
+                  y2="100%"
+                >
+                  <stop offset="0%" stopColor="#CC2620" />
+                  <stop offset="100%" stopColor="#8E1410" />
+                </linearGradient>
+              </defs>
 
-            {feeSummary.expected > 0 && (
-              <div
-                className="mt-3.5 h-[5px] w-full overflow-hidden rounded-full bg-[#EDE8DE]"
-                aria-hidden="true"
-              >
-                <div
-                  className="h-full rounded-full bg-[#1F6B48] transition-all"
-                  style={{
-                    width: `${Math.min(100, Math.max(0, feeSummary.collectionRate))}%`,
-                  }}
+              {/* Soft warm inner disk matching reference */}
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius - strokeWidth / 2}
+                fill="#EFECE5"
+              />
+
+              {/* Base neutral track */}
+              <circle
+                cx={size / 2}
+                cy={size / 2}
+                r={radius}
+                fill="none"
+                stroke="#E4E1DB"
+                strokeWidth={strokeWidth}
+              />
+
+              {/* Overdue segment (light warm gray) */}
+              {overdueLen > 0 && (
+                <circle
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={radius}
+                  fill="none"
+                  stroke="#E3DFD8"
+                  strokeWidth={strokeWidth}
+                  strokeDasharray={`${overdueLen} ${circumference}`}
+                  strokeDashoffset={overdueOffset}
+                  strokeLinecap="butt"
                 />
-              </div>
-            )}
+              )}
 
-            {/* Receipt Status Breakdown (Clean unboxed typographic stats) */}
-            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[12.5px] tabular-nums">
-              <span>
-                <span className="font-semibold text-[#1F6B48]">
-                  {formatIndianNumber(feeSummary.settledCount)} Settled
+              {/* Pending segment (mid gray) */}
+              {pendingLen > 0 && (
+                <circle
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={radius}
+                  fill="none"
+                  stroke="#B8B6B2"
+                  strokeWidth={strokeWidth}
+                  strokeDasharray={`${pendingLen} ${circumference}`}
+                  strokeDashoffset={pendingOffset}
+                  strokeLinecap="butt"
+                />
+              )}
+
+              {/* Collected segment (rich vermilion crimson) */}
+              {collectedLen > 0 && (
+                <circle
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={radius}
+                  fill="none"
+                  stroke="url(#feesCrimsonDonut)"
+                  strokeWidth={strokeWidth}
+                  strokeDasharray={`${collectedLen} ${circumference}`}
+                  strokeDashoffset={collectedOffset}
+                  strokeLinecap="butt"
+                />
+              )}
+            </svg>
+
+            {/* Centered Amount & Sublabel */}
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-4 text-center">
+              <span className="text-[18.5px] font-extrabold leading-tight tracking-[-0.025em] text-[#0E0D0C] tabular-nums">
+                {currencySymbol} {formatIndianNumber(feeSummary.collected)}
+              </span>
+              <span className="mt-0.5 text-[11px] font-semibold text-[#4A4640]">
+                Collected
+              </span>
+            </div>
+          </button>
+
+          {/* Right Warm-Ivory Breakdown Panel */}
+          <div className="w-full min-w-[162px] flex-1 rounded-xl border border-[#EDE6DA] bg-[#F5F1E9] px-4 py-1">
+            <div className="divide-y divide-[#E7E0D3]">
+              <div className="flex items-center justify-between gap-2 py-2.5">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="h-3 w-3 shrink-0 rounded-[3px] bg-[#C4221C]"
+                    aria-hidden="true"
+                  />
+                  <span className="text-[13.5px] font-semibold text-[#1E1D1B]">
+                    Collected
+                  </span>
+                </div>
+                <span className="text-[14.5px] font-extrabold text-[#141312] tabular-nums">
+                  {collectedPct}%
                 </span>
-              </span>
-              <span className="text-[#C8B598]" aria-hidden="true">
-                ·
-              </span>
-              <span>
-                <span className="font-semibold text-[#A55A10]">
-                  {formatIndianNumber(feeSummary.pendingCount)} Pending
+              </div>
+
+              <div className="flex items-center justify-between gap-2 py-2.5">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="h-3 w-3 shrink-0 rounded-[3px] bg-[#BDBBB7]"
+                    aria-hidden="true"
+                  />
+                  <span className="text-[13.5px] font-semibold text-[#1E1D1B]">
+                    Pending
+                  </span>
+                </div>
+                <span className="text-[14.5px] font-extrabold text-[#141312] tabular-nums">
+                  {pendingPct}%
                 </span>
-              </span>
-              <span className="text-[#C8B598]" aria-hidden="true">
-                ·
-              </span>
-              <span>
-                <span className="font-semibold text-[#B92922]">
-                  {formatIndianNumber(feeSummary.overdueCount)} Overdue
+              </div>
+
+              <div className="flex items-center justify-between gap-2 py-2.5">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className="h-3 w-3 shrink-0 rounded-[3px] bg-[#DDDAD4]"
+                    aria-hidden="true"
+                  />
+                  <span className="text-[13.5px] font-semibold text-[#1E1D1B]">
+                    Overdue
+                  </span>
+                </div>
+                <span className="text-[14.5px] font-extrabold text-[#141312] tabular-nums">
+                  {overduePct}%
                 </span>
-              </span>
+              </div>
             </div>
           </div>
-
-          {/* Branch Breakdown */}
-          {feeSummary.byDojo.length > 0 && (
-            <div className="space-y-3.5">
-              <div className="flex items-center justify-between text-[12px] font-medium text-[#787268]">
-                <span>Collection by dojo branch</span>
-                <span className="font-mono-tabular">
-                  {feeSummary.totalReceipts} loaded{' '}
-                  {feeSummary.totalReceipts === 1 ? 'receipt' : 'receipts'}
-                </span>
-              </div>
-
-              <div className="space-y-3">
-                {feeSummary.byDojo.slice(0, 5).map((branch) => {
-                  const isSelected = selectedDojoId === branch.dojoId;
-                  const ratio =
-                    branch.expected > 0
-                      ? Math.min(100, (branch.collected / branch.expected) * 100)
-                      : Math.min(100, (branch.collected / topBranchMax) * 100);
-
-                  return (
-                    <button
-                      key={branch.dojoId}
-                      type="button"
-                      onClick={() =>
-                        onSelectDojo(isSelected ? 'all' : branch.dojoId)
-                      }
-                      className={`block w-full rounded-md py-1.5 text-left transition-colors hover:bg-[#FAF8F4] cursor-pointer ${
-                        isSelected ? '-mx-2 bg-[#FBF1EF]/65 px-2' : ''
-                      }`}
-                    >
-                      <div className="flex items-baseline justify-between gap-2 text-[13.5px]">
-                        <span className="truncate font-semibold text-[#171614]">
-                          {branch.dojoName}
-                        </span>
-                        <span className="shrink-0 font-mono-tabular font-semibold text-[#171614]">
-                          {formatMoney(branch.collected)}
-                        </span>
-                      </div>
-                      <div className="mt-1.5 flex items-center gap-3">
-                        <div className="h-[4px] flex-1 overflow-hidden rounded-full bg-[#EDE8DE]">
-                          <div
-                            className="h-full rounded-full transition-all"
-                            style={{
-                              width: `${Math.max(4, ratio)}%`,
-                              backgroundColor: isSelected
-                                ? '#B92922'
-                                : '#1E3251',
-                            }}
-                          />
-                        </div>
-                        <span className="shrink-0 font-mono-tabular text-[11.5px] text-[#787268]">
-                          {branch.expected > 0
-                            ? `${Math.round(ratio)}%`
-                            : `${branch.receiptCount} ${branch.receiptCount === 1 ? 'rcpt' : 'rcpts'}`}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
         </div>
       )}
-    </SectionCard>
+    </section>
   );
 };

@@ -910,6 +910,32 @@ export function mapDashboardDtosToSnapshot(params: {
     })),
   ];
 
+  // Genuine attendance summary across returned sessions (API does not track late arrivals)
+  let totalPresent = 0;
+  let totalAbsent = 0;
+  let totalCapacity = 0;
+  for (const session of attendanceSessions) {
+    const present = session.presentStudentIds?.length ?? 0;
+    const explicitAbsent = session.absentStudentIds?.length ?? 0;
+    const total =
+      typeof session.totalStudents === 'number' && session.totalStudents > 0
+        ? session.totalStudents
+        : present + explicitAbsent;
+    totalPresent += present;
+    totalAbsent += explicitAbsent > 0 ? explicitAbsent : Math.max(0, total - present);
+    totalCapacity += total;
+  }
+  const attendanceSummary = {
+    ratePercent:
+      totalCapacity > 0
+        ? Math.round((totalPresent / totalCapacity) * 100)
+        : 0,
+    presentCount: totalPresent,
+    lateCount: null as number | null,
+    absentCount: totalAbsent,
+    totalRecords: totalCapacity,
+  };
+
   return {
     selectedDojoId,
     selectedDojoName,
@@ -934,6 +960,7 @@ export function mapDashboardDtosToSnapshot(params: {
       generatedAt: dashboard.item.generatedAt,
     },
     attendanceSeries,
+    attendanceSummary,
     studentGrowthSeries,
     beltDistribution,
     feeSummary,

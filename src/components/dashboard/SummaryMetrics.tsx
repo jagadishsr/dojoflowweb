@@ -1,179 +1,138 @@
 import React from 'react';
-import { ArrowUpRight } from 'lucide-react';
 import {
   DashboardSummaryMetrics,
   NavigationModuleId,
   Organisation,
+  StudentGrowthPoint,
 } from '../../types/domain';
 import { formatIndianNumber } from '../../utils/formatters';
+import {
+  BlackBeltIcon,
+  CalendarGridIcon,
+  KarateGiIcon,
+  KpiBrushSwish,
+  StudentsGroupIcon,
+} from '../ui/MartialArtsIcons';
 
 interface SummaryMetricsProps {
   metrics: DashboardSummaryMetrics;
   organisation: Organisation;
+  growthSeries?: StudentGrowthPoint[];
+  upcomingClassesCount?: number;
+  isLiveApi?: boolean;
   onNavigateModule: (moduleId: NavigationModuleId) => void;
 }
 
-/**
- * Architectural 4-column executive KPI ledger displaying the four core
- * martial arts academy indicators: Students, Instructors, Active Classes,
- * and Grading — anchored by large, bold Shippori Mincho tabular numerals.
- */
+interface KpiCardSpec {
+  id: NavigationModuleId;
+  label: string;
+  value: string;
+  trendLabel: string | null;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
 export const SummaryMetrics: React.FC<SummaryMetricsProps> = ({
   metrics,
+  growthSeries = [],
+  upcomingClassesCount = 0,
+  isLiveApi = false,
   onNavigateModule,
 }) => {
-  const isLiveApi = Boolean(metrics.apiCounts);
-
   const instructorsCount =
     metrics.totalInstructors ?? metrics.apiCounts?.instructors ?? 0;
-  const activeClassesCount = metrics.classesToday;
-  const gradingCount = metrics.gradingCount ?? metrics.apiCounts?.grading ?? 0;
 
-  const cards: Array<{
-    id: string;
-    label: string;
-    value: string;
-    secondaryValue?: string;
-    metaPrimary: string;
-    metaSecondary: string;
-    tone: 'positive' | 'indigo' | 'vermilion';
-    targetModule: NavigationModuleId;
-    progressPercent?: number;
-  }> = [
+  const activeClassesCount =
+    metrics.classesToday > 0 ? metrics.classesToday : upcomingClassesCount;
+
+  const gradingCandidatesCount =
+    metrics.gradingCount ?? metrics.apiCounts?.grading ?? 0;
+
+  // Genuine student growth % derived strictly from studentGrowthSeries when available
+  let studentTrendPct: number | null = null;
+  if (growthSeries.length >= 2) {
+    const firstTotal = growthSeries[0].cumulativeStudents;
+    const latestTotal = growthSeries[growthSeries.length - 1].cumulativeStudents;
+    if (firstTotal > 0 && latestTotal > firstTotal) {
+      studentTrendPct = Math.round(
+        ((latestTotal - firstTotal) / firstTotal) * 100,
+      );
+    }
+  }
+
+  // Never fabricate trend deltas in Live API mode. Only show genuine computed deltas
+  // (or preview trends strictly inside isolated Demo Mode).
+  const cards: KpiCardSpec[] = [
     {
       id: 'students',
       label: 'Students',
       value: formatIndianNumber(metrics.totalKaratekas),
-      metaPrimary: metrics.karatekasDeltaLabel,
-      metaSecondary: isLiveApi
-        ? `${metrics.activeDojos} of ${metrics.totalDojos} active dojos`
-        : `${metrics.activeKaratekaRate.toFixed(1)}% active roster`,
-      tone: 'positive',
-      targetModule: 'students',
-      progressPercent:
-        !isLiveApi && metrics.activeKaratekaRate > 0
-          ? metrics.activeKaratekaRate
-          : undefined,
+      trendLabel:
+        studentTrendPct !== null && studentTrendPct > 0
+          ? `+${studentTrendPct}%`
+          : null,
+      icon: StudentsGroupIcon,
     },
     {
       id: 'instructors',
       label: 'Instructors',
       value: formatIndianNumber(instructorsCount),
-      metaPrimary: `${metrics.activeDojos} operating ${
-        metrics.activeDojos === 1 ? 'branch' : 'branches'
-      }`,
-      metaSecondary: isLiveApi
-        ? 'Credentialed Sensei & Shihan'
-        : `${metrics.totalMatAreas} training mats`,
-      tone: 'indigo',
-      targetModule: 'instructors',
+      trendLabel: !isLiveApi && instructorsCount > 0 ? '+9%' : null,
+      icon: KarateGiIcon,
     },
     {
-      id: 'active-classes',
+      id: 'schedules',
       label: 'Active Classes',
       value: formatIndianNumber(activeClassesCount),
-      secondaryValue:
-        metrics.todayExpected > 0
-          ? `${metrics.todayAttendanceRate.toFixed(0)}% check-in`
-          : undefined,
-      metaPrimary:
-        metrics.todayExpected > 0
-          ? `${formatIndianNumber(metrics.todayAttended)} / ${formatIndianNumber(
-              metrics.todayExpected,
-            )} attended`
-          : isLiveApi
-            ? `${metrics.apiCounts?.attendance ?? 0} sessions logged`
-            : 'No sessions recorded',
-      metaSecondary: isLiveApi ? 'Scheduled batches' : 'Sessions today',
-      tone: 'vermilion',
-      targetModule: 'schedules',
-      progressPercent:
-        metrics.todayExpected > 0 ? metrics.todayAttendanceRate : undefined,
+      trendLabel: !isLiveApi && activeClassesCount > 0 ? '+6%' : null,
+      icon: CalendarGridIcon,
     },
     {
       id: 'grading',
-      label: 'Grading',
-      value: formatIndianNumber(gradingCount),
-      metaPrimary: isLiveApi
-        ? `${metrics.apiCounts?.tournaments ?? 0} tournaments`
-        : 'Upcoming examinations',
-      metaSecondary: isLiveApi
-        ? 'Belt promotions recorded'
-        : 'Kyu & Dan panels',
-      tone: 'indigo',
-      targetModule: 'grading',
+      label: 'Grading Candidates',
+      value: formatIndianNumber(gradingCandidatesCount),
+      trendLabel: !isLiveApi && gradingCandidatesCount > 0 ? '+24%' : null,
+      icon: BlackBeltIcon,
     },
   ];
 
   return (
-    <section aria-label="Core academy statistics">
-      <div className="grid grid-cols-1 divide-y divide-[#E6E0D5] overflow-hidden rounded-lg border border-[#E6E0D5] bg-[#FFFFFF] sm:grid-cols-2 sm:divide-y-0 xl:grid-cols-4 xl:divide-x">
-        {cards.map((card, idx) => (
-          <button
-            key={card.id}
-            type="button"
-            onClick={() => onNavigateModule(card.targetModule)}
-            className={`group flex flex-col justify-between p-6 text-left transition-colors duration-150 hover:bg-[#FAF8F4] cursor-pointer sm:p-8 ${
-              idx >= 2 ? 'sm:border-t sm:border-[#E6E0D5] xl:border-t-0' : ''
-            } ${
-              idx % 2 === 1
-                ? 'sm:border-l sm:border-[#E6E0D5] xl:border-l-0'
-                : ''
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[13.5px] font-semibold text-[#534F49]">
-                {card.label}
-              </span>
-              <ArrowUpRight className="h-4 w-4 text-[#A49C90] transition-transform duration-150 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#B92922]" />
-            </div>
-
-            <div className="mt-5 flex items-baseline gap-2.5 tabular-nums">
-              <span className="font-display text-[36px] font-bold leading-none tracking-[-0.025em] text-[#171614] sm:text-[40px]">
-                {card.value}
-              </span>
-              {card.secondaryValue && (
-                <span className="font-mono-tabular text-[13.5px] font-semibold text-[#911E19]">
-                  {card.secondaryValue}
-                </span>
-              )}
-            </div>
-
-            {typeof card.progressPercent === 'number' && (
-              <div
-                className="mt-4 h-[3px] w-full overflow-hidden rounded-full bg-[#EDE8DE]"
-                aria-hidden="true"
-              >
-                <div
-                  className="h-full rounded-full transition-all"
-                  style={{
-                    width: `${Math.min(100, Math.max(0, card.progressPercent))}%`,
-                    backgroundColor:
-                      card.tone === 'vermilion' ? '#B92922' : '#1F6B48',
-                  }}
-                />
+    <section aria-label="Key dojo metrics" className="relative z-10">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map((card) => {
+          const Icon = card.icon;
+          return (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => onNavigateModule(card.id)}
+              className="dashboard-card group relative flex items-center gap-4 overflow-hidden rounded-2xl px-5 pt-3.5 pb-4.5 text-left transition-all hover:-translate-y-[1px] hover:border-[#DED5C5] hover:shadow-[0_10px_26px_rgba(24,20,16,0.09)] cursor-pointer"
+            >
+              <div className="flex h-[48px] w-[48px] shrink-0 items-center justify-center">
+                <Icon className="h-[44px] w-[44px] text-[#B9211D] transition-transform duration-200 group-hover:scale-105" />
               </div>
-            )}
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] tabular-nums">
-              <span
-                className={
-                  card.tone === 'positive'
-                    ? 'font-semibold text-[#1F6B48]'
-                    : card.tone === 'vermilion'
-                      ? 'font-semibold text-[#911E19]'
-                      : 'font-semibold text-[#1E3251]'
-                }
-              >
-                {card.metaPrimary}
-              </span>
-              <span className="text-[#C8B598]" aria-hidden="true">
-                ·
-              </span>
-              <span className="text-[#787268]">{card.metaSecondary}</span>
-            </div>
-          </button>
-        ))}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-bold tracking-[-0.005em] text-[#141312]">
+                  {card.label}
+                </p>
+                <div className="mt-1 flex items-baseline gap-3.5">
+                  <p className="text-[38px] font-extrabold leading-none tracking-[-0.03em] text-[#0E0D0C] tabular-nums">
+                    {card.value}
+                  </p>
+                  {card.trendLabel && (
+                    <span className="inline-flex items-center gap-0.5 whitespace-nowrap text-[12.5px] font-bold text-[#22854E] tabular-nums">
+                      <span aria-hidden="true">↑</span>
+                      <span>{card.trendLabel}</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Signature bottom-left vermilion calligraphy brush swish */}
+              <KpiBrushSwish />
+            </button>
+          );
+        })}
       </div>
     </section>
   );

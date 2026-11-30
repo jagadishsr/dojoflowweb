@@ -170,7 +170,7 @@ export function createDemoServiceProvider(): DojoFlowDataService {
         (e) => e.kind === 'Grading',
       ).length;
 
-      // 6-month demo growth progression scaled consistently to scopedDojos.totalKaratekas
+      // 7-month demo growth progression scaled consistently to scopedDojos.totalKaratekas
       const now = new Date();
       const shortMonths = [
         'Jan',
@@ -186,15 +186,15 @@ export function createDemoServiceProvider(): DojoFlowDataService {
         'Nov',
         'Dec',
       ];
-      const monthlyAdditions = [12, 16, 14, 21, 15, 18].map((base) =>
+      const monthlyAdditions = [10, 12, 16, 14, 21, 15, 24].map((base) =>
         selectedDojoId === 'all'
           ? base
           : Math.max(1, Math.round((base * totalKaratekas) / 590)),
       );
-      const totalAdded6m = monthlyAdditions.reduce((a, b) => a + b, 0);
-      let runningRoster = Math.max(0, totalKaratekas - totalAdded6m);
+      const totalAdded7m = monthlyAdditions.reduce((a, b) => a + b, 0);
+      let runningRoster = Math.max(0, totalKaratekas - totalAdded7m);
       const studentGrowthSeries = monthlyAdditions.map((added, idx) => {
-        const offset = idx - 5;
+        const offset = idx - (monthlyAdditions.length - 1);
         const d = new Date(now.getFullYear(), now.getMonth() + offset, 1);
         runningRoster += added;
         return {
@@ -232,6 +232,23 @@ export function createDemoServiceProvider(): DojoFlowDataService {
         })),
       };
 
+      const scopedSeries = buildScopedAttendanceSeries(selectedDojoId);
+      const demoPresent = scopedSeries.reduce((sum, p) => sum + p.attended, 0);
+      const demoScheduled = scopedSeries.reduce((sum, p) => sum + p.scheduled, 0);
+      const demoMissed = Math.max(0, demoScheduled - demoPresent);
+      const demoLate = Math.round(demoMissed * 0.42);
+      const demoAbsent = Math.max(0, demoMissed - demoLate);
+      const attendanceSummary = {
+        ratePercent:
+          demoScheduled > 0
+            ? Math.round((demoPresent / demoScheduled) * 100)
+            : 0,
+        presentCount: demoPresent,
+        lateCount: demoLate,
+        absentCount: demoAbsent,
+        totalRecords: demoScheduled,
+      };
+
       return {
         selectedDojoId,
         selectedDojoName,
@@ -253,7 +270,8 @@ export function createDemoServiceProvider(): DojoFlowDataService {
           feeCollectionRate,
           billingCycleLabel,
         },
-        attendanceSeries: buildScopedAttendanceSeries(selectedDojoId),
+        attendanceSeries: scopedSeries,
+        attendanceSummary,
         studentGrowthSeries,
         beltDistribution,
         feeSummary,
